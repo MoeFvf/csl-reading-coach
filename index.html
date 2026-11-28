@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSL Reading Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=Red+Hat+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, encouraging tutor; clear steps, no clutter.
+   IDEA: a graded reader with a teacher's margin notes beside the text.
+   PICTURE: the reading page itself, ruby pinyin over large characters, with the coach's margin column.
+   COLOUR and TYPE: ink on white paper, vermilion seal red as the one accent, slate-blue for coach notes; Noto Serif SC for reading, Noto Sans SC for UI.
+   LAYOUT: steps rail on top, reading text left, coach margin right, stacking below 760px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14161b);--paper:light-dark(#fbfbf9,#1b1e25);--ink:light-dark(#1b1d22,#eceae4);--soft:light-dark(#5b606b,#a7abb5);
+--line:light-dark(#e3e2dc,#2e323c);--seal:light-dark(#c8321d,#ff6a52);--sealbg:light-dark(#fbe9e5,#3a1f1b);--coach:light-dark(#2f4a6d,#9db8de);--coachbg:light-dark(#eef3f9,#1f2a3a);
+--ok:light-dark(#1f7a4d,#5fd39a);--okbg:light-dark(#e6f4ec,#173126);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fbe7e5,#3a1d1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display","Noto Sans SC",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:22px}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--seal);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px}
+.seal{width:38px;height:38px;border-radius:6px;background:var(--seal);color:#fff;display:grid;place-items:center;font:700 15px/1 "Noto Serif SC",serif;letter-spacing:-1px}
+.brand small{display:block;color:var(--soft);font-size:13px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:10px 14px;border-radius:999px;min-height:44px;color:var(--soft);font-weight:500}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 64px}
+.rail{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 24px;padding:0;list-style:none;counter-reset:s}
+.rail li{flex:1 1 120px;padding:10px 12px;border-top:3px solid var(--line);color:var(--soft);font-size:14px}
+.rail li b{display:block;color:var(--ink);font-weight:500}
+.rail li.on{border-color:var(--seal)}.rail li.done{border-color:var(--ink)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.4vw,28px)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.lead{color:var(--soft);max-width:62ch;margin:8px 0 20px}
+label.f{display:block;font-weight:500;margin:18px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 14px;min-height:44px}
+.chip[aria-pressed=true]{border-color:var(--seal);background:var(--sealbg);color:var(--ink);font-weight:500}
+input[type=text],textarea,select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:11px 12px;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.btn{border:0;border-radius:8px;padding:12px 20px;min-height:44px;font-weight:500;background:var(--ink);color:var(--bg)}
+.btn.seal-b{background:var(--seal);color:#fff}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:14px;color:var(--soft)}
+.coach{background:var(--coachbg);border-left:3px solid var(--coach);border-radius:8px;padding:14px 16px;margin:14px 0}
+.coach .who{font-size:13px;font-weight:700;color:var(--coach);display:block;margin-bottom:4px}
+.scale{display:flex;gap:6px}.scale button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px}
+.scale button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.strat{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);text-align:left;width:100%}
+.strat[aria-pressed=true]{border-color:var(--seal);box-shadow:inset 0 0 0 1px var(--seal)}
+.strat b{display:block}.strat span{display:block;font-size:14px;color:var(--soft)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+/* reading */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.tog{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;min-height:44px;font-size:14px}
+.tog[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.text{font-family:"Noto Serif SC","Songti SC",serif;font-size:clamp(21px,2.4vw,25px);line-height:2.3;margin:14px 0}
+.text p{margin:0 0 .6em;text-indent:2em}
+.text h3{font-family:"Noto Serif SC",serif;font-size:clamp(24px,3vw,30px);text-align:center;margin:8px 0 16px}
+.w{cursor:pointer;border-radius:4px;padding:0 1px;background:none;border:0;font:inherit;line-height:inherit}
+.w:hover,.w.sel{background:var(--sealbg)}
+.w.hl{background:light-dark(#fff1b8,#4a3f12)}
+.spaced .w{margin:0 .18em}
+ruby rt{font-family:"Noto Sans SC",sans-serif;font-size:.48em;color:var(--soft);letter-spacing:0}
+.nopy rt{display:none}
+.pyunk rt{visibility:hidden}.pyunk .w.unk rt{visibility:visible}
+.checkin{font-family:"Noto Sans SC",sans-serif;font-size:16px;line-height:1.55;text-indent:0;margin:6px 0 22px}
+.glossbar{position:sticky;bottom:12px;background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 16px;margin-top:12px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.glossbar .hz{font:600 26px/1 "Noto Serif SC",serif}
+.glossbar .py{opacity:.8}
+.margin h3{margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kv span:last-child{font-weight:500;text-align:right}
+/* practice */
+.q{margin:6px 0 18px}
+.q .qt{font-size:19px;font-family:"Noto Serif SC",serif;margin:6px 0 12px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--coachbg);color:var(--coach);font-weight:500}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:12px 14px;margin:8px 0;min-height:44px}
+.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.fb{border-radius:8px;padding:12px 14px;margin-top:10px}
+.fb.ok{background:var(--okbg)}.fb.no{background:var(--badbg)}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0 18px}.progress i{display:block;height:100%;background:var(--seal)}
+/* results */
+.big{font:700 clamp(44px,7vw,64px)/1 "Red Hat Display",sans-serif}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.cols3{grid-template-columns:minmax(0,1fr)}}
+.stat{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg)}
+.stat small{display:block;color:var(--soft);font-size:13px}
+.bars .b{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.bars .t{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--coach)}
+.bars .b span:last-child{text-align:right;white-space:nowrap}
+.cal{display:flex;gap:10px;align-items:flex-end;height:140px;padding-top:10px;overflow-x:auto}
+.cal .c{display:flex;gap:3px;align-items:flex-end;height:100%;flex:none}
+.cal .c i{width:12px;border-radius:3px 3px 0 0;display:block}
+.cal .c i.cf{background:var(--soft)}.cal .c i.sc{background:var(--seal)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--soft);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--soft);font-size:13px}
+.hz{font-family:"Noto Serif SC",serif}
+.empty{color:var(--soft);padding:20px 0}
+.stack{}
+.hide{display:none!important}
+.sync{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:6px}.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line)}
+.sync.ok::before{background:var(--ok)}.sync.warn::before{background:var(--seal)}
+.asg{border:1px solid var(--line);border-left:3px solid var(--seal);border-radius:10px;padding:12px 14px;background:var(--bg);text-align:left;width:100%;display:block;margin:8px 0}
+.asg b{display:block}.asg span{display:block;font-size:14px;color:var(--soft)}
+.asg[aria-pressed=true]{background:var(--sealbg)}
+.scroll{overflow-x:auto}
+.heat{border-collapse:separate;border-spacing:3px;font-size:13px;width:auto}
+.heat th{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;padding:4px 2px;border:0;vertical-align:bottom;font-weight:500}
+.heat th.n{writing-mode:horizontal-tb;transform:none;vertical-align:bottom;min-width:9em}
+.heat td{border:0;border-radius:4px;text-align:center;min-width:46px;padding:6px 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.heat td.n{text-align:left;font-size:14px}
+.flag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--badbg);color:var(--bad);font-weight:500;margin:2px 4px 2px 0;white-space:nowrap}
+.flag.s{background:var(--coachbg);color:var(--coach)}
+tr.pick{cursor:pointer}tr.pick:hover td{background:var(--sealbg)}tr.pick.on td{background:var(--sealbg)}
+.tcom{margin-top:8px}.tcom textarea{min-height:60px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 14px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tutor{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.tlog{max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:2px}
+.msg{padding:9px 12px;border-radius:12px;font-size:15px;line-height:1.5;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--coachbg);border-bottom-left-radius:4px}
+.tform{display:flex;gap:8px;align-items:flex-end}.tform textarea{min-height:48px}
+.tutor .chip{font-size:14px;min-height:40px;padding:7px 12px}
+@media(min-width:761px){aside.margin{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto}}
+.banner{background:var(--coachbg);border-radius:10px;padding:12px 16px;margin:0 0 18px;font-size:14px}
+.status{font-size:14px;margin-top:10px}
+.lib h3{margin:20px 0 10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.fade{animation:f .25s ease-out}@keyframes f{from{opacity:0;transform:translateY(6px)}}}
+input[type=email],input[type=password]{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:11px 12px;font-size:16px}
+.auth{max-width:460px;margin:32px auto}
+.acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--soft)}
+.linkbtn{border:0;background:none;color:var(--ink);text-decoration:underline;padding:8px 2px;min-height:44px;font-size:14px}
+.inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.inline input{flex:1;min-width:180px;width:auto}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="seal" aria-hidden="true">阅读</div><div><h1>CSL Reading Coach</h1><small>阅读教练 · read, practise, and learn how you learn</small></div></div>
+  <nav aria-label="Sections" class="hide">
+    <button data-tab="practice" aria-current="true">Practice</button>
+    <button data-tab="strategies">Strategies</button>
+    <button data-tab="dashboard">My progress</button>
+    <button data-tab="teacher" id="tTab" class="hide">Class view</button>
+  </nav>
+  <div class="acct"><span class="sync hide" id="sync" role="status"></span><span id="who"></span><button class="tog hide" id="out">Sign out</button></div>
+</header>
+<main id="app"></main>
+
+<script>
+/* ---------- settings: your Supabase project ----------
+   The project address and the publishable key are meant to be public: what each
+   person can read or change is set by the database rules, and the Claude key
+   stays on the server. Never put a secret key here. */
+const SUPABASE_URL='https://lhnvwcfbtewyuwnqdasw.supabase.co';
+const SUPABASE_KEY='sb_publishable_0uWgnh0tkfAWfLCUExmGtQ_qPBkuBfS';
+{
+/* ---------- data ---------- */
+const BANDS=[
+ {id:1,name:'B1',hsk:'HSK 1 · new HSK 1',actfl:'Novice Mid',len:'60-120',sent:'6-10',mins:3},
+ {id:2,name:'B2',hsk:'HSK 2 · new HSK 2',actfl:'Novice High',len:'120-200',sent:'8-12',mins:4},
+ {id:3,name:'B3',hsk:'HSK 3 · new HSK 3',actfl:'Intermediate Low-Mid',len:'200-350',sent:'10-15',mins:5},
+ {id:4,name:'B4',hsk:'HSK 4 · new HSK 4',actfl:'Intermediate High',len:'350-550',sent:'12-18',mins:6},
+ {id:5,name:'B5',hsk:'HSK 5 · new HSK 5',actfl:'Advanced Low',len:'550-800',sent:'15-22',mins:8},
+ {id:6,name:'B6',hsk:'HSK 6 · new HSK 6',actfl:'Advanced Mid',len:'800-1200',sent:'18-28',mins:10}];
+const TOPICS=['日常生活 Daily life','饮食 Food','旅游 Travel','学校 School','科技 Technology','文化与节日 Culture and festivals','健康 Health','环境 Environment','工作 Work'];
+const GOALS=[
+ {id:'gist',t:'Understand the main idea without tapping for help',s:['predict','skim','monitor']},
+ {id:'detail',t:'Find the key facts: who, when, where',s:['scan','purpose','structure']},
+ {id:'vocab',t:'Work out new words from context',s:['context','radical','segment']},
+ {id:'speed',t:'Read the whole text within the time limit',s:['skim','chunk','segment']}];
+const STRATS=[
+ {id:'purpose',g:'Global',n:'Set a purpose',how:'Decide what you need from the text before you read.',ex:'“我要知道作者去了哪些地方。”',during:'Have you found what you were looking for yet? Where?',stuck:'Go back to your purpose. Which sentence might answer it?'},
+ {id:'predict',g:'Global',n:'Predict from the title',how:'Use the title to guess the topic and some key words before reading.',ex:'《春节的食物》 → 饺子, 年糕, 鱼',during:'Was your prediction right? What was different?',stuck:'Reread the title and the first sentence: what is the text about?'},
+ {id:'skim',g:'Global',n:'Skim for the gist',how:'Read the first and last sentence of each paragraph before the rest.',ex:'Find each paragraph’s 主题句 (topic sentence).',during:'In one sentence, what is this paragraph about?',stuck:'Read only the first sentence of each paragraph, then come back.'},
+ {id:'scan',g:'Global',n:'Scan for specifics',how:'Look only for numbers, names and time words.',ex:'三天, 星期六, 上海',during:'Which numbers, names or time words did you spot so far?',stuck:'Run your eyes over the text looking only for numbers and names.'},
+ {id:'structure',g:'Global',n:'Follow signal words',how:'Use connectives to see order, contrast and cause.',ex:'先…然后…最后 · 但是 · 所以 · 因为',during:'Which signal word did you just meet, and what does it tell you?',stuck:'Circle 先, 然后, 但是, 因为 in your head: they show how the ideas link.'},
+ {id:'context',g:'Problem-solving',n:'Guess from context',how:'Use the whole sentence before you tap for help.',ex:'外面下大雨，我忘了带伞。 → 伞 = umbrella',during:'Pick one new word. What do you think it means, from its sentence?',stuck:'Cover the word and read the sentence: what kind of word must go there?'},
+ {id:'chunk',g:'Problem-solving',n:'Chunk the sentence',how:'Split long sentences at commas and connectives, then find who did what.',ex:'我昨天 / 在图书馆 / 借了 / 两本书',during:'Take the longest sentence so far: who did what?',stuck:'Split the sentence at each comma and read one piece at a time.'},
+ {id:'monitor',g:'Problem-solving',n:'Stop and summarise',how:'After each paragraph, say its point in one sentence.',ex:'“这段说作者很喜欢北京。”',during:'Summarise this paragraph in one sentence (English or Chinese).',stuck:'Go back to the last paragraph you understood and restart from there.'},
+ {id:'radical',g:'Characters',n:'Use the radical',how:'The radical (semantic part) often hints at the meaning.',ex:'氵 water: 河, 湖, 洗 · 讠 speech: 说, 话 · 饣 food: 饭, 饺',during:'Find a character you don’t know. What does its radical suggest?',stuck:'Look at the left or top part of the character: water, food, hand, speech?'},
+ {id:'phonetic',g:'Characters',n:'Use the sound part',how:'A familiar component often hints at the pronunciation.',ex:'青 → 清, 情, 请, 晴 (all qing)',during:'Did any new character contain a part you can pronounce?',stuck:'Is there a part of the character you can already read aloud?'},
+ {id:'segment',g:'Characters',n:'Group characters into words',how:'Find where words begin and end before decoding.',ex:'中国人 / 喜欢 / 喝茶',during:'Find a two- or three-character word you recognised as one unit.',stuck:'Turn on word spacing and reread the sentence.'},
+ {id:'glosslast',g:'Support',n:'Guess, then check',how:'Guess a word’s meaning first, then tap to check your guess.',ex:'guess → tap → compare',during:'How many of your guesses were right so far?',stuck:'Write your guess first, then tap the word to check.'}];
+const ATTR=[
+ {id:'strategy',t:'The strategy I used',c:'ctrl'},{id:'effort',t:'My focus and effort',c:'ctrl'},{id:'words',t:'Knowing (or not knowing) the words',c:'ctrl'},
+ {id:'text',t:'The text was easy / hard',c:'ext'},{id:'luck',t:'Luck',c:'ext'},{id:'ability',t:'I’m just good / bad at Chinese',c:'fixed'}];
+const SCAF=['','Modelled','Guided','Prompted','Independent'];
+
+/* token format: 词/pinyin/english (underscores = spaces); bare token = punctuation */
+const TEXTS=[
+{id:'b1-day',band:1,topic:'日常生活 Daily life',title:'我的一天',genre:'short narrative',nw:['起床','晚上','学校'],
+ paras:[
+ `我/wǒ/I 叫/jiào/to_be_called 大卫/Dàwèi/David ， 我/wǒ/I 是/shì/to_be 美国人/Měiguórén/American 。 我/wǒ/I 是/shì/to_be 学生/xuésheng/student ， 在/zài/at;_in 北京/Běijīng/Beijing 学习/xuéxí/to_study 汉语/Hànyǔ/Chinese_(language) 。`,
+ `我/wǒ/I 每天/měitiān/every_day 早上/zǎoshang/morning 七/qī/seven 点/diǎn/o'clock 起床/qǐchuáng/to_get_up 。 八/bā/eight 点/diǎn/o'clock 我/wǒ/I 去/qù/to_go 学校/xuéxiào/school 。 中午/zhōngwǔ/noon 我/wǒ/I 和/hé/and;_with 朋友/péngyou/friend 一起/yìqǐ/together 吃饭/chīfàn/to_eat_a_meal 。`,
+ `下午/xiàwǔ/afternoon 我/wǒ/I 在/zài/at 家/jiā/home 看书/kànshū/to_read_(books) 。 晚上/wǎnshang/evening 我/wǒ/I 和/hé/with 妈妈/māma/mum 打电话/dǎ_diànhuà/to_make_a_phone_call 。 我/wǒ/I 很/hěn/very 喜欢/xǐhuan/to_like 北京/Běijīng/Beijing ！`],
+ q:[
+ {type:'Gist',q:'这篇短文主要说什么？',o:['大卫的一天','大卫的家','北京的天气'],a:0,s:'predict',p:0,ex:'The title 《我的一天》 and the time words in every paragraph (早上, 中午, 下午, 晚上) show it is about David’s day.'},
+ {type:'Detail',q:'大卫早上几点起床？',o:['七点','八点','十二点'],a:0,s:'scan',p:1,quote:'七点起床',ex:'Scan for numbers + 点: “早上七点起床”.'},
+ {type:'Detail',q:'中午大卫做什么？',o:['和朋友一起吃饭','在家看书','和妈妈打电话'],a:0,s:'scan',p:1,quote:'朋友一起吃饭',ex:'Find the time word 中午, then read what follows it.'},
+ {type:'Vocabulary in context',q:'“学校”最可能是什么意思？',o:['school','hospital','shop'],a:0,s:'context',p:1,quote:'学校',ex:'David is a student (学生) and goes there at eight: a school.'},
+ {type:'Character',q:'“妈”的部首是“女”。“女”和什么有关？',o:['woman / female','water','speech'],a:0,s:'radical',p:2,quote:'妈妈',ex:'女 means woman: 妈 (mum), 姐 (older sister), 她 (she).'}],
+ model:'David is an American student studying Chinese in Beijing. The text describes his day: he gets up at seven, goes to school, eats lunch with friends, reads at home and phones his mum in the evening.'},
+{id:'b2-food',band:2,topic:'饮食 Food',title:'我爱吃中国菜',genre:'personal narrative',nw:['习惯','饺子','包','教','辣','周末','刚'],
+ paras:[
+ `我/wǒ/I 来/lái/to_come 中国/Zhōngguó/China 已经/yǐjīng/already 三/sān/three 个/gè/(measure_word) 月/yuè/month 了/le/(change_or_completion) 。 刚/gāng/just 来/lái/to_come 的/de/(particle) 时候/shíhou/time;_when ， 我/wǒ/I 觉得/juéde/to_feel;_think 中国菜/Zhōngguó_cài/Chinese_food 太/tài/too 辣/là/spicy 了/le/(particle) ， 不/bú/not 太/tài/very 习惯/xíguàn/to_be_used_to 。`,
+ `可是/kěshì/but 现在/xiànzài/now 我/wǒ/I 每天/měitiān/every_day 都/dōu/all;_always 吃/chī/to_eat 中国菜/Zhōngguó_cài/Chinese_food 。 我/wǒ/I 最/zuì/most 喜欢/xǐhuan/to_like 吃/chī/to_eat 饺子/jiǎozi/dumplings ， 因为/yīnwèi/because 饺子/jiǎozi/dumplings 很/hěn/very 好吃/hǎochī/tasty ， 也/yě/also 不/bú/not 贵/guì/expensive 。`,
+ `上/shàng/last 个/gè/(measure_word) 周末/zhōumò/weekend ， 我/wǒ/my 的/de/(possessive) 中国/Zhōngguó/Chinese 朋友/péngyou/friend 小王/Xiǎo_Wáng/Xiao_Wang 教/jiāo/to_teach 我/wǒ/me 包/bāo/to_wrap 饺子/jiǎozi/dumplings 。 我们/wǒmen/we 包/bāo/to_wrap 了/le/(completed) 五十/wǔshí/fifty 多/duō/more_than 个/gè/(measure_word) ！ 虽然/suīrán/although 我/wǒ/I 包/bāo/to_wrap 得/de/(complement_particle) 不/bú/not 太/tài/very 好看/hǎokàn/good-looking ， 但是/dànshì/but 大家/dàjiā/everyone 都/dōu/all 说/shuō/to_say 很/hěn/very 好吃/hǎochī/tasty 。`],
+ q:[
+ {type:'Gist',q:'这篇文章主要说什么？',o:['作者现在很喜欢中国菜','作者不喜欢中国','小王是一个厨师'],a:0,s:'skim',p:1,ex:'Paragraph 2 starts with 可是现在…每天都吃: the writer now loves Chinese food.'},
+ {type:'Detail',q:'作者来中国多长时间了？',o:['三个月','三年','五十天'],a:0,s:'scan',p:0,quote:'三个月',ex:'Scan for numbers: “已经三个月了”.'},
+ {type:'Inference',q:'刚来的时候和现在，作者对中国菜的感觉一样吗？',o:['不一样：以前觉得太辣，现在每天都吃','一样：一直觉得太辣','一样：一直很喜欢'],a:0,s:'structure',p:1,quote:'可是现在',ex:'可是 (but) signals a change: 刚来的时候…不太习惯 → 可是现在…每天都吃.'},
+ {type:'Vocabulary in context',q:'“包饺子”的“包”是什么意思？',o:['to wrap / make','a bag','to buy'],a:0,s:'context',p:2,quote:'包饺子',ex:'Xiao Wang teaches the writer to 包 dumplings, and they 包 fifty: an action, so “to wrap”.'},
+ {type:'Connectives',q:'“虽然…但是…”在最后一句表示什么？',o:['contrast: not good-looking, yet tasty','cause: because they were tasty','time: first … then …'],a:0,s:'structure',p:2,quote:'虽然',ex:'虽然…但是 = although … (still): the dumplings looked bad but tasted good.'},
+ {type:'Character',q:'“饺”的部首“饣”和什么有关？',o:['food','water','hand'],a:0,s:'radical',p:1,quote:'饺子',ex:'饣 is the food radical: 饭 (meal), 饺 (dumpling), 饿 (hungry).'}],
+ model:'When the writer arrived in China three months ago, Chinese food felt too spicy, but now they eat it every day. Their favourite is dumplings, and last weekend a friend taught them to make some.'},
+{id:'b3-trip',band:3,topic:'旅游 Travel',title:'我的第一次中国旅行',genre:'travel blog',nw:['参观','故宫','兵马俑','羊肉泡馍','外滩','热闹','进步','风景','极了','高楼','小吃','打算'],
+ paras:[
+ `去年/qùnián/last_year 夏天/xiàtiān/summer ， 我/wǒ/I 和/hé/and 两/liǎng/two 个/gè/(measure_word) 同学/tóngxué/classmate 第一次/dì-yī_cì/the_first_time 去/qù/to_go 中国/Zhōngguó/China 旅行/lǚxíng/to_travel 。 我们/wǒmen/we 先/xiān/first 去/qù/to_go 了/le/(completed) 北京/Běijīng/Beijing ， 然后/ránhòu/then 去/qù/to_go 了/le/(completed) 西安/Xī'ān/Xi'an ， 最后/zuìhòu/finally 去/qù/to_go 了/le/(completed) 上海/Shànghǎi/Shanghai 。`,
+ `在/zài/in 北京/Běijīng/Beijing ， 我们/wǒmen/we 参观/cānguān/to_visit_(a_place) 了/le/(completed) 故宫/Gùgōng/the_Forbidden_City ， 还/hái/also 爬/pá/to_climb 了/le/(completed) 长城/Chángchéng/the_Great_Wall 。 长城/Chángchéng/the_Great_Wall 比/bǐ/than 我/wǒ/I 想/xiǎng/to_think 的/de/(particle) 还/hái/even 长/cháng/long 。 爬/pá/to_climb 到/dào/to;_up_to 上面/shàngmian/the_top 的/de/(particle) 时候/shíhou/when ， 我们/wǒmen/we 都/dōu/all 累/lèi/tired 极了/jí_le/extremely ， 可是/kěshì/but 那里/nàli/there 的/de/(possessive) 风景/fēngjǐng/scenery 非常/fēicháng/very 漂亮/piàoliang/beautiful 。`,
+ `在/zài/in 西安/Xī'ān/Xi'an ， 我们/wǒmen/we 看/kàn/to_see 了/le/(completed) 兵马俑/Bīngmǎyǒng/the_Terracotta_Warriors ， 还/hái/also 吃/chī/to_eat 了/le/(completed) 很多/hěn_duō/many 好吃/hǎochī/tasty 的/de/(particle) 小吃/xiǎochī/snacks 。 我/wǒ/I 最/zuì/most 喜欢/xǐhuan/to_like 的/de/(particle) 是/shì/to_be 羊肉泡馍/yángròu_pàomó/lamb_soup_with_bread 。`,
+ `上海/Shànghǎi/Shanghai 和/hé/and 北京/Běijīng/Beijing 很/hěn/very 不/bù/not 一样/yíyàng/the_same ， 那里/nàli/there 的/de/(possessive) 高楼/gāolóu/tall_buildings 特别/tèbié/especially 多/duō/many 。 晚上/wǎnshang/evening 的/de/(possessive) 外滩/Wàitān/the_Bund 非常/fēicháng/very 热闹/rènao/lively;_bustling 。`,
+ `这次/zhè_cì/this_time 旅行/lǚxíng/trip 虽然/suīrán/although 有点儿/yǒudiǎnr/a_bit 累/lèi/tiring ， 但是/dànshì/but 我/wǒ/I 学到/xuédào/to_learn 了/le/(completed) 很多/hěn_duō/many 东西/dōngxi/things ， 我/wǒ/my 的/de/(possessive) 汉语/Hànyǔ/Chinese 也/yě/also 进步/jìnbù/to_improve 了/le/(change) 。 我/wǒ/I 打算/dǎsuan/to_plan 明年/míngnián/next_year 再/zài/again 去/qù/to_go 中国/Zhōngguó/China 。`],
+ q:[
+ {type:'Gist',q:'这篇文章主要讲什么？',o:['作者第一次去中国旅行的经历','怎么学好汉语','上海的历史'],a:0,s:'skim',p:0,ex:'Paragraphs 2-4 each open with one city of the trip, and paragraph 5 sums it up: the text is about the writer’s first trip to China.'},
+ {type:'Sequencing',q:'作者先去了哪儿？最后去了哪儿？',o:['先去北京，最后去上海','先去上海，最后去西安','先去西安，最后去北京'],a:0,s:'structure',p:0,quote:'先去了北京',ex:'Signal words 先…然后…最后 give the order: 北京 → 西安 → 上海.'},
+ {type:'Detail',q:'作者在西安做了什么？',o:['看兵马俑，吃小吃','爬长城','看外滩'],a:0,s:'scan',p:2,quote:'兵马俑',ex:'Scan for 西安: paragraph 3 says they saw the Terracotta Warriors and ate snacks.'},
+ {type:'Inference',q:'作者觉得这次旅行怎么样？',o:['有点儿累，但是学到了很多','太累了，不想再去','没有意思'],a:0,s:'structure',p:4,quote:'打算明年再去',ex:'虽然有点儿累，但是学到了很多, and they plan to go again next year (打算明年再去).'},
+ {type:'Vocabulary in context',q:'“风景”最可能是什么意思？',o:['scenery','food','weather'],a:0,s:'context',p:1,quote:'风景',ex:'At the top of the Great Wall, something there is very beautiful: the scenery. 风 (wind) + 景 (view).'},
+ {type:'Reference',q:'第四段的“那里”指的是哪里？',o:['上海','北京','西安'],a:0,s:'monitor',p:3,quote:'那里的高楼',ex:'Paragraph 4 opens with 上海, so 那里 (there) refers back to Shanghai.'}],
+ model:'Last summer the writer and two classmates took their first trip to China: Beijing (Forbidden City, Great Wall), Xi’an (Terracotta Warriors, snacks) and Shanghai (tall buildings, the Bund). It was tiring but they learned a lot and plan to go back.'},
+{id:'b4-phone',band:4,topic:'科技 Technology',title:'手机改变了我们的生活',genre:'short essay',nw:['智能手机','购物','付款','二维码','精神','专家','本身','合理','工具','交流','低头','关键','好坏','离不开'],
+ paras:[
+ `现在/xiànzài/now ， 几乎/jīhū/almost 每/měi/every 个/gè/(measure_word) 人/rén/person 都/dōu/all 有/yǒu/to_have 智能手机/zhìnéng_shǒujī/smartphone 。 手机/shǒujī/mobile_phone 不只是/bù_zhǐ_shì/not_only 用来/yònglái/to_be_used_for 打电话/dǎ_diànhuà/making_calls 的/de/(particle) ， 我们/wǒmen/we 还/hái/also 可以/kěyǐ/can 用/yòng/to_use 它/tā/it 购物/gòuwù/to_shop 、 付款/fùkuǎn/to_pay 、 看/kàn/to_read 新闻/xīnwén/news 、 学/xué/to_learn 外语/wàiyǔ/foreign_languages 。`,
+ `在/zài/in 中国/Zhōngguó/China ， 很多/hěn_duō/many 人/rén/people 出门/chūmén/to_go_out 不/bú/not 带/dài/to_bring 钱包/qiánbāo/wallet ， 只/zhǐ/only 带/dài/to_bring 手机/shǒujī/phone 。 不管/bùguǎn/no_matter 是/shì/to_be 在/zài/at 超市/chāoshì/supermarket 买/mǎi/to_buy 东西/dōngxi/things ， 还是/háishi/or 在/zài/at 路边/lùbiān/roadside 买/mǎi/to_buy 早饭/zǎofàn/breakfast ， 扫/sǎo/to_scan 一下/yíxià/once;_briefly 二维码/èrwéimǎ/QR_code 就/jiù/then 能/néng/can 付钱/fùqián/to_pay ， 非常/fēicháng/very 方便/fāngbiàn/convenient 。`,
+ `但是/dànshì/but ， 手机/shǒujī/phones 也/yě/also 带来/dàilái/to_bring_about 了/le/(completed) 一些/yìxiē/some 问题/wèntí/problems 。 有的/yǒude/some 人/rén/people 每天/měitiān/every_day 花/huā/to_spend 好几/hǎo_jǐ/quite_a_few 个/gè/(measure_word) 小时/xiǎoshí/hours 看/kàn/to_look_at 手机/shǒujī/phone ， 晚上/wǎnshang/at_night 睡/shuì/to_sleep 得/de/(complement_particle) 很/hěn/very 晚/wǎn/late ， 第二天/dì-èr_tiān/the_next_day 上课/shàngkè/to_attend_class 或者/huòzhě/or 上班/shàngbān/to_go_to_work 的/de/(particle) 时候/shíhou/when 没有/méiyǒu/to_not_have 精神/jīngshen/energy 。 还/hái/also 有的/yǒude/some 人/rén/people 和/hé/with 朋友/péngyou/friends 一起/yìqǐ/together 吃饭/chīfàn/to_eat 时/shí/when ， 也/yě/also 一直/yìzhí/all_the_time 低头/dītóu/to_lower_one's_head 看/kàn/to_look_at 手机/shǒujī/phone ， 很/hěn/very 少/shǎo/little;_rarely 交流/jiāoliú/to_communicate 。`,
+ `专家/zhuānjiā/experts 认为/rènwéi/to_believe ， 手机/shǒujī/phone 本身/běnshēn/itself 没有/méiyǒu/has_no 好坏/hǎohuài/good_or_bad ， 关键/guānjiàn/the_key 是/shì/is 怎么/zěnme/how 使用/shǐyòng/to_use 。 我们/wǒmen/we 应该/yīnggāi/should 合理/hélǐ/reasonably 安排/ānpái/to_arrange 时间/shíjiān/time ， 让/ràng/to_let;_make 手机/shǒujī/phone 成为/chéngwéi/to_become 帮助/bāngzhù/to_help 我们/wǒmen/us 的/de/(particle) 工具/gōngjù/tool ， 而不是/ér_bú_shì/rather_than 让/ràng/to_make 我们/wǒmen/us 离不开/lí_bu_kāi/can't_do_without 它/tā/it 。`],
+ q:[
+ {type:'Gist',q:'这篇文章的主要观点是什么？',o:['手机很方便，但是要合理使用','手机对人没有好处','中国人都不用钱包'],a:0,s:'skim',p:3,ex:'The last paragraph states the view: phones are neither good nor bad; what matters is using them sensibly (合理安排时间).'},
+ {type:'Detail',q:'根据第二段，在中国很多人怎么付钱？',o:['扫二维码','用现金','用信用卡'],a:0,s:'scan',p:1,quote:'二维码',ex:'“扫一下二维码就能付钱”.'},
+ {type:'Inference',q:'有的人第二天“没有精神”，是因为什么？',o:['前一天晚上睡得太晚','没吃早饭','工作太多'],a:0,s:'chunk',p:2,quote:'睡得很晚',ex:'Chunk the sentence: 花好几个小时看手机 → 睡得很晚 → 第二天没有精神: a chain of causes.'},
+ {type:'Vocabulary in context',q:'“低头”最可能是什么意思？',o:['to look down (lower one’s head)','to stand up','to talk loudly'],a:0,s:'context',p:2,quote:'低头',ex:'低 = low, 头 = head, and they are looking at their phones at dinner: to look down.'},
+ {type:'Connectives',q:'最后一句的“而不是”表示什么？',o:['“X, rather than Y”: choose X, reject Y','a reason','a time order'],a:0,s:'structure',p:3,quote:'而不是',ex:'而不是 contrasts the good use (a helpful tool) with the bad one (not being able to do without it).'},
+ {type:'Reference',q:'第一段的“它”指的是什么？',o:['手机','电话','新闻'],a:0,s:'monitor',p:0,quote:'用它购物',ex:'它 (it) refers back to the subject of the sentence, 手机.'}],
+ model:'智能手机让生活很方便，比如可以用手机付钱，但是也带来了问题，比如睡得晚、少交流。作者认为关键是合理使用手机。'}];
+
+/* ---------- state ---------- */
+const KEY='cslcoach.v1';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+let KEYU=KEY;
+const localSave=()=>{if(KEYU===KEY)return;try{localStorage.setItem(KEYU,JSON.stringify(store))}catch(e){}};
+const save=()=>{localSave();schedulePush()};
+const store={history:[],vocab:{},band:null,lang:'English',clearedAt:null};
+let S=null; // current session
+let tab='practice';
+let tts=('speechSynthesis' in window)?window.speechSynthesis:null, claudeOff=false;
+const canClaude=()=>!!me&&!claudeOff&&(me.role==='teacher'||!!me.class_id);
+const app=document.getElementById('app');
+const perm=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const strat=id=>STRATS.find(s=>s.id===id)||STRATS[0];
+const band=id=>BANDS.find(b=>b.id===id)||BANDS[0];
+const parse=s=>s.trim().split(/\s+/).map(t=>{const f=t.split('/');return f.length<2?{w:t,p:'',e:''}:{w:f[0],p:(f[1]||'').replace(/_/g,' '),e:(f[2]||'').replace(/_/g,' ')}});
+
+function scaffoldLevel(hist=store.history){
+  const h=hist.slice(-3);
+  if(h.length<2)return 1;
+  const met=x=>x.autoGoal||x.selfGoal==='yes';
+  const last2=h.slice(-2);
+  let lv=1;
+  if(last2.every(met)&&last2.every(x=>x.checkAnswered>=1))lv=2;
+  if(h.length===3&&h.every(met)&&h.every(x=>Math.abs(x.conf*20-x.score)<=20))lv=3;
+  if(lv===3&&h.every(x=>GOALS.find(g=>g.id===x.goal)?.s.includes(x.strategy)))lv=4;
+  if(last2.every(x=>x.score<60))lv=Math.max(1,lv-1);
+  return lv;
+}
+
+/* ---------- nav ---------- */
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x===b));render();window.scrollTo(0,0);refreshFor(tab)});
+
+function rail(step){
+  const names=[['Set up','level · topic'],['Before','goal · strategy'],['Read','text · check-ins'],['Practise','questions'],['Reflect','evaluate · plan']];
+  return `<ol class="rail">${names.map((n,i)=>`<li class="${i<step?'done':i===step?'on':''}"><b>${i+1}. ${n[0]}</b>${n[1]}</li>`).join('')}</ol>`;
+}
+
+function render(){
+  pendingRender=false;
+  document.querySelector('nav').classList.toggle('hide',!me||authMode==='newpw');
+  if(!me||authMode==='newpw')return renderAuth();
+  if(tab==='teacher')return renderTeacher();
+  if(tab==='strategies')return renderLib();
+  if(tab==='dashboard')return renderDash();
+  if(!S||S.step===0)return renderSetup();
+  [null,renderBefore,renderRead,renderPractice,renderReflect][S.step]();
+}
+
+/* ---------- step 0: setup ---------- */
+let setup={band:store.band||2,topic:TOPICS[2],custom:'',lang:store.lang};
+function renderSetup(){
+  const b=band(setup.band);
+  app.innerHTML=`${rail(0)}<div class="grid2 fade"><section class="card">
+  <h2>What would you like to read today?</h2>
+  <p class="lead">Tell the coach your level and a topic. You’ll get a text at your level, practice questions, and help choosing a reading strategy.</p>
+  ${joinBlock()}${asgBlock()}
+  <label class="f">Your reading level</label>
+  <div class="chips" id="bands">${BANDS.map(x=>`<button class="chip" data-b="${x.id}" aria-pressed="${x.id===setup.band}">${x.hsk.split(' ·')[0]}</button>`).join('')}</div>
+  <p class="note">${esc(b.hsk)} · ACTFL ${esc(b.actfl)} (approximate) · texts of ${b.len} characters</p>
+  <label class="f">Topic</label>
+  <div class="chips" id="topics">${TOPICS.map(t=>`<button class="chip" data-t="${esc(t)}" aria-pressed="${t===setup.topic&&!setup.custom}">${esc(t)}</button>`).join('')}</div>
+  <label class="f" for="custom">…or your own topic</label>
+  <input type="text" id="custom" placeholder="e.g. 春节, basketball, 咖啡店" value="${esc(setup.custom)}">
+  <label class="f" for="lang">Language for instructions and feedback</label>
+  <select id="lang">${['English','中文','Español','日本語','한국어'].map(l=>`<option ${l===setup.lang?'selected':''}>${l}</option>`).join('')}</select>
+  <div class="row"><button class="btn seal-b" id="gen">Get my text</button><span class="status note" id="st"></span></div>
+  </section>
+  <aside class="card margin">
+  <h3>How a session works</h3>
+  <div class="kv"><span>Before reading</span><span>set a goal, pick a strategy</span></div>
+  <div class="kv"><span>While reading</span><span>pinyin, tap-for-gloss, check-ins</span></div>
+  <div class="kv"><span>Practice</span><span>5-6 questions with feedback</span></div>
+  <div class="kv"><span>After reading</span><span>evaluate, reflect, plan</span></div>
+  <div class="coach"><span class="who">Coach</span>Your support level is <b>${SCAF[scaffoldLevel()]}</b>. As you set goals and use strategies on your own, I’ll step back.</div>
+  <p class="note" id="aiNote">Built-in sample texts: one each at HSK 1-4. Checking whether Claude can write new texts on your topic…</p>
+  </aside></div>`;
+  app.querySelector('#bands').onclick=e=>{const c=e.target.closest('[data-b]');if(c){setup.band=+c.dataset.b;renderSetup()}};
+  app.querySelector('#topics').onclick=e=>{const c=e.target.closest('[data-t]');if(c){setup.topic=c.dataset.t;setup.custom='';renderSetup()}};
+  app.querySelector('#custom').oninput=e=>{setup.custom=e.target.value;app.querySelectorAll('#topics .chip').forEach(c=>c.setAttribute('aria-pressed',!setup.custom&&c.dataset.t===setup.topic))};
+  app.querySelector('#lang').onchange=e=>{setup.lang=e.target.value};
+  app.querySelector('#gen').onclick=startSession;
+  const ab=app.querySelector('#asgs');if(ab)ab.onclick=e=>{const c=e.target.closest('[data-a]');if(!c)return;const a=assignments.find(x=>x.id===c.dataset.a);if(!a)return;
+    if(activeAsg&&activeAsg.id===a.id){activeAsg=null}else{activeAsg=a;setup.band=a.band;setup.custom=a.title}renderSetup()};
+  bindJoin();aiNote();
+}
+function asgBlock(){
+  const assignments=myAsgs();
+  if(!assignments.length)return '';
+  const today=new Date().toISOString().slice(0,10);
+  const shown=assignments.filter(a=>!a.due||a.due>=new Date(Date.now()-14*864e5).toISOString().slice(0,10)).slice(0,5);
+  if(!shown.length)return '';
+  return `<label class="f">From your teacher</label><div id="asgs">${shown.map(a=>`<button class="asg" data-a="${esc(a.id)}" aria-pressed="${!!activeAsg&&activeAsg.id===a.id}"><b>${esc(a.title)}</b><span>${esc(band(a.band).hsk.split(' ·')[0])}${a.strategy?' · practise '+esc(strat(a.strategy).n):''}${a.due?` · ${a.due<today?'was due':'due'} ${esc(fmtDate(a.due+'T12:00:00'))}`:''}</span>${a.note?`<span>${esc(a.note)}</span>`:''}</button>`).join('')}</div>${activeAsg?'<p class="note">Assignment chosen: level and topic are set below. Tap it again to choose your own.</p>':''}`;
+}
+function aiNote(){const n=document.getElementById('aiNote');if(!n)return;n.textContent=canClaude()?'Claude will write a new text at your level on any topic. If it can’t, you’ll get a built-in sample.':claudeOff?'Claude isn’t switched on for this site yet, so you’ll get one of the built-in sample texts (HSK 1-4).':'Built-in sample texts: one each at HSK 1-4. Join your class and Claude will write a text on any topic at your level.'}
+const myAsgs=()=>!me?[]:me.role==='teacher'?assignments:assignments.filter(a=>a.class_id===me.class_id);
+function joinBlock(){
+  if(!me||me.role==='teacher'||me.class_id)return '';
+  return `<div class="banner"><b>Join your class</b> to get texts written by Claude, the tutor and your teacher’s assignments.
+   <div class="inline" style="margin-top:8px"><input type="text" id="jc" maxlength="12" placeholder="Class code" autocomplete="off" style="text-transform:uppercase"><button class="btn" id="jcB">Join</button></div><span class="note" id="jcM"></span></div>`;
+}
+function bindJoin(){const b=app.querySelector('#jcB');if(!b)return;b.onclick=()=>joinClass(app.querySelector('#jc').value,app.querySelector('#jcM'),b)}
+function speak(text){
+  if(!tts)return;
+  try{tts.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=.9;
+    const vs=tts.getVoices();const v=vs.find(v=>/zh[-_]CN/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang)||/^cmn/i.test(v.lang));if(v)u.voice=v;tts.speak(u)}catch(e){}
+}
+
+async function startSession(){
+  const topic=(setup.custom||setup.topic).trim();
+  store.band=setup.band;store.lang=setup.lang;save();
+  const st=document.getElementById('st'),btn=document.getElementById('gen');
+  let text=null,source='sample',genNote='';
+  if(canClaude()){
+    btn.disabled=true;st.textContent='Writing a text at your level… this takes about 20-40 seconds.';
+    try{text=(await coach({mode:'generate',band:setup.band,topic,lang:setup.lang})).text;if(!text||!Array.isArray(text.paras)||!Array.isArray(text.q)||!text.q.length)throw new Error('Claude’s text came back incomplete.');source='claude'}
+    catch(e){genNote=(e.message||'Claude couldn’t write a text just now.')+' Here’s a built-in sample text instead.';text=null}
+    btn.disabled=false;
+  }
+  if(!text){
+    const exact=TEXTS.filter(t=>t.band===setup.band);
+    const near=TEXTS.slice().sort((a,b)=>Math.abs(a.band-setup.band)-Math.abs(b.band-setup.band));
+    text=(exact.find(t=>topic.includes(t.topic.split(' ')[0])||t.topic.includes(topic))||exact[0]||near[0]);
+  }
+  const textId=source==='claude'?text.id:'sample-'+text.id;
+  // shuffle the options; order[i] keeps the original option indexes in display order (the tutor needs it)
+  const order=text.q.map(x=>perm(x.o.length));
+  text=Object.assign({},text,{q:text.q.map((x,i)=>Object.assign({},x,{o:order[i].map(k=>x.o[k]),a:order[i].indexOf(x.a)}))});
+  S={step:1,text,textId,order,source,genNote,topic,band:text.band,goal:null,goalText:'',strategy:null,conf:3,interest:3,scaf:scaffoldLevel(),
+     glossed:new Set(),checks:{},answers:[],startRead:0,readSec:0,summary:'',summaryScore:null,selfGoal:null,attr:null,plan:'',reflection:'',asg:'',asgNote:'',asgStrategy:''};
+  if(activeAsg){const a=activeAsg,gg=GOALS.find(x=>x.id===a.goal);
+    if(gg){S.goal=gg.id;S.goalText=gg.t.replace('the time limit',band(S.band).mins+' minutes')}
+    if(STRATS.some(x=>x.id===a.strategy)){S.strategy=a.strategy;S.asgStrategy=a.strategy}
+    S.asg=a.id;S.asgNote=a.note;activeAsg=null}
+  render();window.scrollTo(0,0);
+}
+
+/* ---------- step 1: before reading ---------- */
+function renderBefore(){
+  const lv=S.scaf, plan=store.history.length?store.history[store.history.length-1].plan:'';
+  if(lv===1&&!S.goal){S.goal='gist';S.goalText=GOALS[0].t;S.strategy=GOALS[0].s[0]}
+  const g=GOALS.find(x=>x.id===S.goal);
+  const suggested=g?g.s:['predict','skim','context'];
+  const shown=lv>=3?STRATS:STRATS.filter(s=>suggested.includes(s.id)||s.id===S.asgStrategy);
+  app.innerHTML=`${rail(1)}<div class="grid2 fade"><section class="card">
+  ${S.genNote?`<div class="banner">${esc(S.genNote)}</div>`:''}
+  <p class="note">${esc(band(S.band).hsk.split(' ·')[0])} · ${esc(S.topic)}${S.source==='claude'?' · new text written by Claude':' · sample text'}</p>
+  <h2>Before you read: plan</h2>
+  <p class="lead">The title is <b class="hz">《${esc(S.text.title)}》</b>. Good readers decide what they want from a text and how they’ll get it.</p>
+  ${plan?`<div class="coach"><span class="who">Your plan from last time</span>${esc(plan)}</div>`:''}
+  ${S.asg?`<div class="coach"><span class="who">From your teacher</span>${S.asgNote?esc(S.asgNote):'This reading is an assignment.'}${S.asgStrategy?` Strategy to practise: <b>${esc(strat(S.asgStrategy).n)}</b>.`:''}</div>`:''}
+  <label class="f">1. Your goal for this text</label>
+  ${lv>=3?`<textarea id="goalText" placeholder="Write your own goal, e.g. 不查词典读懂大意">${esc(S.goalText)}</textarea><p class="note">Or start from one of these:</p>`:''}
+  <div class="chips" id="goals">${GOALS.map(x=>`<button class="chip" data-g="${x.id}" aria-pressed="${x.id===S.goal}">${esc(x.t.replace('the time limit',band(S.band).mins+' minutes'))}</button>`).join('')}</div>
+  <label class="f">2. A strategy to try ${lv<=2?'(suggested for your goal)':''}</label>
+  <div class="sgrid" id="strats">${shown.map(s=>`<button class="strat" data-s="${s.id}" aria-pressed="${s.id===S.strategy}"><b>${esc(s.n)}</b><span>${esc(s.how)}</span><span class="hz">${esc(s.ex)}</span></button>`).join('')}</div>
+  ${lv>=3?'':'<p class="note">See all strategies in the Strategies tab.</p>'}
+  <label class="f">3. How confident are you that you’ll reach your goal?</label>
+  <div class="scale" id="conf">${[1,2,3,4,5].map(n=>`<button data-v="${n}" aria-pressed="${n===S.conf}">${n}</button>`).join('')}</div>
+  <p class="note">1 = not at all · 5 = very confident</p>
+  <label class="f">4. How interested are you in this topic?</label>
+  <div class="scale" id="int">${[1,2,3,4,5].map(n=>`<button data-v="${n}" aria-pressed="${n===S.interest}">${n}</button>`).join('')}</div>
+  <div class="row"><button class="btn seal-b" id="go" ${S.strategy&&(S.goal||S.goalText)?'':'disabled'}>Start reading</button><button class="btn ghost" id="back">Change text</button></div>
+  </section>
+  <aside class="card margin"><h3>Coach</h3>
+  ${lv===1?`<div class="coach"><span class="who">Modelled</span>I’ve picked a goal and a strategy for you. <b>${esc(strat(S.strategy).n)}</b>: ${esc(strat(S.strategy).how)} For example: <span class="hz">${esc(strat(S.strategy).ex)}</span>. Change them if you like.</div>`:''}
+  ${lv===2?'<div class="coach"><span class="who">Guided</span>Choose a goal, then one of the strategies that fit it.</div>':''}
+  ${lv>=3?'<div class="coach"><span class="who">'+SCAF[lv]+'</span>Write your own goal and choose any strategy. I’ll check in less often.</div>':''}
+  <div class="coach"><span class="who">Before reading</span>${S.band<=3?'Look at the title. What words do you expect to see? Think of two.':'Read the title and first sentence. What do you think the writer’s point will be?'}</div>
+  </aside></div>`;
+  const q=s=>app.querySelector(s);
+  q('#goals').onclick=e=>{const c=e.target.closest('[data-g]');if(!c)return;S.goal=c.dataset.g;const gg=GOALS.find(x=>x.id===S.goal);S.goalText=gg.t.replace('the time limit',band(S.band).mins+' minutes');if(!gg.s.includes(S.strategy)&&lv<3)S.strategy=lv===1?gg.s[0]:null;renderBefore()};
+  q('#strats').onclick=e=>{const c=e.target.closest('[data-s]');if(c){S.strategy=c.dataset.s;renderBefore()}};
+  q('#conf').onclick=e=>{const c=e.target.closest('[data-v]');if(c){S.conf=+c.dataset.v;renderBefore()}};
+  q('#int').onclick=e=>{const c=e.target.closest('[data-v]');if(c){S.interest=+c.dataset.v;renderBefore()}};
+  const gt=q('#goalText');if(gt)gt.oninput=e=>{S.goalText=e.target.value;S.goal=null;q('#goals').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));q('#go').disabled=!(S.strategy&&S.goalText.trim())};
+  q('#go').onclick=()=>{S.step=2;S.startRead=Date.now();render();window.scrollTo(0,0)};
+  q('#back').onclick=()=>{S=null;render()};
+}
+
+/* ---------- step 2: read ---------- */
+let view={py:null,space:null};
+function checkinParas(n){const lv=S.scaf;if(lv===1)return [...Array(n).keys()].filter(i=>i<n-1||n===1);if(lv===2)return n>2?[0,Math.floor(n/2)]:[0];if(lv===3)return [0];return []}
+function renderRead(){
+  const T=S.text,b=S.band;
+  if(view.py===null)view.py=b<=2?'all':b===3?'unk':'off';
+  if(view.space===null)view.space=b<=2;
+  const known=new Set(Object.keys(store.vocab).filter(w=>store.vocab[w].learned));
+  const cps=checkinParas(T.paras.length), st=strat(S.strategy);
+  let tokCount=0;
+  const paraHtml=T.paras.map((p,i)=>{
+    const toks=parse(p);
+    const inner=toks.map(t=>{if(!t.p)return esc(t.w);tokCount++;const unk=(T.nw||[]).includes(t.w)&&!known.has(t.w)?' unk':'';return `<button class="w${unk}" data-w="${esc(t.w)}" data-p="${esc(t.p)}" data-e="${esc(t.e)}"><ruby>${esc(t.w)}<rt>${esc(t.p)}</rt></ruby></button>`}).join('');
+    const ci=cps.includes(i)?`<div class="coach checkin"><span class="who">停一下 · Check-in (${esc(st.n)})</span>${esc(st.during)}<textarea data-ci="${i}" placeholder="Your answer">${esc(S.checks[i]||'')}</textarea></div>`:'';
+    return `<p>${inner}</p>${ci}`;}).join('');
+  S.tokCount=tokCount;
+  app.innerHTML=`${rail(2)}<div class="grid2 fade"><section class="card">
+  <div class="toolbar">
+   <button class="tog" data-py="all" aria-pressed="${view.py==='all'}">Pinyin: all</button>
+   <button class="tog" data-py="unk" aria-pressed="${view.py==='unk'}">Pinyin: new words</button>
+   <button class="tog" data-py="off" aria-pressed="${view.py==='off'}">Pinyin: off</button>
+   <button class="tog" id="sp" aria-pressed="${view.space}">Word spacing</button>
+   ${tts?'<button class="tog" id="listen">Listen</button>':''}
+  </div>
+  <div class="text ${view.py==='off'?'nopy':view.py==='unk'?'pyunk':''} ${view.space?'spaced':''}" id="text" lang="zh-CN">
+   <h3>${esc(T.title)}</h3>${paraHtml}
+  </div>
+  <p class="note">Tap any word for pinyin and meaning. Taps are counted, so try guessing first.</p>
+  <div class="glossbar" id="gb" aria-live="polite"><span class="note" style="color:inherit;opacity:.8">Tap a word to see its pinyin and meaning.</span></div>
+  <div class="row"><button class="btn seal-b" id="done">I’ve finished reading</button></div>
+  </section>
+  <aside class="card margin"><h3>Your plan</h3>
+   <div class="kv"><span>Goal</span><span>${esc(S.goalText||'—')}</span></div>
+   <div class="kv"><span>Strategy</span><span>${esc(st.n)}</span></div>
+   <div class="kv"><span>Confidence</span><span>${S.conf} / 5</span></div>
+   <div class="kv"><span>Words tapped</span><span id="taps">${S.glossed.size}</span></div>
+   <div class="coach"><span class="who">Strategy reminder</span>${esc(st.how)}</div>
+   <button class="btn ghost" id="stuck" style="width:100%">I’m stuck</button>
+   <div id="stuckTip"></div>
+   ${tutorBox()}
+  </aside></div>`;
+  const q=s=>app.querySelector(s);
+  app.querySelectorAll('[data-py]').forEach(x=>x.onclick=()=>{view.py=x.dataset.py;renderRead()});
+  q('#sp').onclick=()=>{view.space=!view.space;renderRead()};
+  q('#text').addEventListener('click',e=>{const w=e.target.closest('.w');if(!w)return;app.querySelectorAll('.w.sel').forEach(x=>x.classList.remove('sel'));w.classList.add('sel');
+    S.glossed.add(w.dataset.w);store.vocab[w.dataset.w]=Object.assign({p:w.dataset.p,e:w.dataset.e,seen:0,learned:false,added:Date.now()},store.vocab[w.dataset.w]||{});store.vocab[w.dataset.w].seen++;save();
+    const note=RAD[w.dataset.w[0]]?`<span class="note" style="color:inherit;opacity:.85">${esc(RAD[w.dataset.w[0]])}</span>`:'';
+    q('#gb').innerHTML=`<span class="hz">${esc(w.dataset.w)}</span><span class="py">${esc(w.dataset.p)}</span><span>${esc(w.dataset.e)}</span>${note}`;q('#taps').textContent=S.glossed.size});
+  app.querySelectorAll('[data-ci]').forEach(t=>t.oninput=()=>{S.checks[t.dataset.ci]=t.value});
+  q('#stuck').onclick=()=>{S.stuck=(S.stuck||0)+1;q('#stuckTip').innerHTML=`<div class="coach"><span class="who">Try this</span>${esc(st.stuck)}</div>`};
+  const L=q('#listen');if(L)L.onclick=()=>{const plain=T.paras.map(p=>parse(p).map(t=>t.w).join('')).join('\n');speak(plain.slice(0,2000))};
+  q('#done').onclick=()=>{S.readSec=Math.round((Date.now()-S.startRead)/1000);S.step=3;S.qi=0;render();window.scrollTo(0,0)};
+  bindTutor(()=>{const y=window.scrollY;renderRead();window.scrollTo(0,y)});
+}
+const RAD={'妈':'女 radical: woman','饺':'饣 radical: food','饭':'饣 radical: food','吃':'口 radical: mouth','说':'讠 radical: speech','话':'讠 radical: speech','语':'讠 radical: speech','汉':'氵 radical: water','河':'氵 radical: water','湖':'氵 radical: water','爬':'爪 radical: claw','睡':'目 radical: eye','看':'目 radical: eye','打':'扌 radical: hand','扫':'扌 radical: hand','付':'亻 radical: person','钱':'钅 radical: metal','银':'钅 radical: metal','景':'日 radical: sun','晚':'日 radical: sun','早':'日 radical: sun','时':'日 radical: sun','热':'灬 radical: fire','辣':'辛 radical: bitter / pungent','朋':'月: here two 月 side by side','楼':'木 radical: wood','校':'木 radical: wood','想':'心 radical: heart','情':'忄 radical: heart','学':'子 radical: child'};
+
+/* ---------- tutor chat: Claude beside the text, hints but never answers ---------- */
+const plainPara=p=>parse(p).map(t=>t.w).join('');
+function tutorPrompts(){
+  if(S.step===2)return ['Give me a hint for this paragraph','Help me with a word','I don’t understand a sentence'];
+  if(S.step===3&&S.qi<S.text.q.length)return S.answers[S.qi]===undefined?['Give me a hint','What does the question mean?','Which part should I reread?']:['Why is that the answer?','Explain a word in it'];
+  return ['Is my summary on track?','What should a summary include?'];
+}
+function tutorBox(){
+  if(!canClaude())return `<div class="tutor"><h3>Ask the tutor</h3><p class="note">${claudeOff?'The tutor isn’t switched on for this site yet.':'The tutor works once you’ve joined your class (see Practice or My progress).'} Until then, use “I’m stuck” and the strategy tips.</p></div>`;
+  const log=(S.chat||[]).slice(-12);
+  return `<div class="tutor" id="tutor"><h3>Ask the tutor · 小老师</h3><p class="note">Hints and questions to help you work it out. It won’t give you the answers.</p>
+   <div class="tlog" id="tlog" aria-live="polite">${log.length?log.map(m=>`<div class="msg ${m.role==='user'?'me':'bot'}${m.err?' note':''}">${esc(m.content)}</div>`).join(''):'<p class="note">Ask about a word, a sentence or a question.</p>'}${S.tutorBusy?'<div class="msg bot note">Thinking…</div>':''}</div>
+   <div class="chips" id="tq" style="margin:8px 0">${tutorPrompts().map(p=>`<button class="chip" data-tq="${esc(p)}"${S.tutorBusy?' disabled':''}>${esc(p)}</button>`).join('')}</div>
+   <form id="tf" class="tform"><textarea id="tin" rows="2" maxlength="500" placeholder="Type your question… 你可以用中文问">${esc(S.tutorDraft||'')}</textarea><button class="btn" type="submit"${S.tutorBusy?' disabled':''}>Send</button></form>
+   <p class="note" id="tmsg"></p></div>`;
+}
+function bindTutor(rerender){
+  const box=app.querySelector('#tutor');if(!box)return;
+  const lg=box.querySelector('#tlog');lg.scrollTop=lg.scrollHeight;
+  const tin=box.querySelector('#tin');tin.oninput=()=>{S.tutorDraft=tin.value};
+  tin.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();box.querySelector('#tf').requestSubmit?box.querySelector('#tf').requestSubmit():ask(tin.value)}};
+  box.querySelector('#tq').onclick=e=>{const c=e.target.closest('[data-tq]');if(c)ask(c.dataset.tq)};
+  box.querySelector('#tf').onsubmit=e=>{e.preventDefault();ask(tin.value)};
+  async function ask(text){
+    text=String(text||'').trim().slice(0,500);if(!text||S.tutorBusy)return;
+    const sess=S;S.chat=S.chat||[];S.chat.push({role:'user',content:text});S.tutorDraft='';S.tutorTurns=(S.tutorTurns||0)+1;S.tutorBusy=true;rerender();
+    let reply='',err=false;
+    try{
+      const r=await coach({mode:'tutor',text_id:sess.textId,step:sess.step,qi:sess.qi||0,order:sess.order,
+        answers:sess.text.q.map((_,i)=>sess.answers[i]===undefined?null:sess.answers[i]),
+        strategy:sess.strategy,goalText:sess.goalText,lang:setup.lang,summary:sess.summary,
+        chat:sess.chat.filter(m=>!m.err).slice(-10).map(m=>({role:m.role,content:m.content}))});
+      reply=String(r.reply||'').trim();if(r.blocked)sess.tutorBlocked=(sess.tutorBlocked||0)+1;
+      if(!reply)reply='Sorry, I didn’t catch that. Can you ask again in another way?';
+    }catch(e){reply=e.code==='busy'||e.code==='limit'?e.message:e.message?e.message:'I couldn’t answer just now. Try again in a moment.';err=true}
+    sess.chat.push({role:'assistant',content:reply.slice(0,800),err});sess.tutorBusy=false;
+    if(S===sess)rerender();
+  }
+}
+
+/* ---------- step 3: practice ---------- */
+function renderPractice(){
+  const T=S.text, qs=T.q, i=S.qi;
+  if(i>=qs.length)return renderSummaryItem();
+  const it=qs[i], ans=S.answers[i];
+  app.innerHTML=`${rail(3)}<div class="grid2 fade"><section class="card">
+  <p class="note">Question ${i+1} of ${qs.length+1}</p><div class="progress"><i style="width:${(i/(qs.length+1))*100}%"></i></div>
+  <div class="q"><span class="tag">${esc(it.type)}</span><div class="qt" lang="zh-CN">${esc(it.q)}</div>
+  ${it.o.map((o,k)=>`<button class="opt ${ans!==undefined?(k===it.a?'right':k===ans?'wrong':''):''}" data-k="${k}" ${ans!==undefined?'disabled':''} lang="zh-CN">${'ABCD'[k]}. ${esc(o)}</button>`).join('')}
+  ${ans!==undefined?`<div class="fb ${ans===it.a?'ok':'no'}"><b>${ans===it.a?'对了！Correct.':'不对。Not quite.'}</b> ${esc(it.ex)}<br><span class="note">Strategy: <b>${esc(strat(it.s).n)}</b>. ${esc(strat(it.s).how)}</span></div>`:''}
+  </div>
+  <div class="row"><button class="btn seal-b" id="next" ${ans===undefined?'disabled':''}>Next</button></div>
+  </section>
+  <aside class="card margin"><h3>The text</h3><div class="text nopy" style="font-size:18px;line-height:1.9" lang="zh-CN" id="mini">${T.paras.map((p,k)=>`<p data-p="${k}">${hl(p,ans!==undefined?it:null,k)}</p>`).join('')}</div>${tutorBox()}</aside></div>`;
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{S.answers[i]=+b.dataset.k;renderPractice()});
+  app.querySelector('#next').onclick=()=>{S.qi++;renderPractice();window.scrollTo(0,0)};
+  bindTutor(()=>{const y=window.scrollY;renderPractice();window.scrollTo(0,y)});
+}
+function hl(p,it,k){
+  const plain=parse(p).map(t=>t.w).join('');
+  if(!it||it.p!==k||!it.quote||!plain.includes(it.quote))return esc(plain);
+  const at=plain.indexOf(it.quote);
+  return esc(plain.slice(0,at))+'<mark class="w hl">'+esc(it.quote)+'</mark>'+esc(plain.slice(at+it.quote.length));
+}
+function renderSummaryItem(){
+  const T=S.text,n=T.q.length,zh=S.band>=4;
+  app.innerHTML=`${rail(3)}<div class="grid2 fade"><section class="card">
+  <p class="note">Question ${n+1} of ${n+1}</p><div class="progress"><i style="width:${(n/(n+1))*100}%"></i></div>
+  <span class="tag">Summary</span>
+  <div class="qt" style="font-size:19px;margin:8px 0 12px">${zh?'用一两句话说说这篇文章的主要内容。':'In one or two sentences, summarise the text in English.'}</div>
+  <textarea id="sum" placeholder="${zh?'这篇文章说…':'The text is about…'}">${esc(S.summary)}</textarea>
+  <div class="row"><button class="btn" id="check">Compare with a model answer</button>${canClaude()?'<button class="btn ghost" id="ai">Ask Claude for feedback</button>':''}</div>
+  <div id="sumfb"></div>
+  </section>
+  <aside class="card margin"><h3>Rubric (0-4)</h3>
+  <div class="kv"><span>Main idea present</span><span>0-2</span></div>
+  <div class="kv"><span>Two correct details</span><span>0-1</span></div>
+  <div class="kv"><span>No misreadings</span><span>0-1</span></div>
+  <div class="coach"><span class="who">Self-assessment</span>Judging your own work against a rubric is part of self-regulated learning. Be honest: it helps the coach pick your next text.</div>${tutorBox()}</aside></div>`;
+  const q=s=>app.querySelector(s);
+  q('#sum').oninput=e=>S.summary=e.target.value;
+  const showRate=(extra)=>{q('#sumfb').innerHTML=`${extra||''}<div class="coach"><span class="who">Model answer</span><span ${zh?'lang="zh-CN"':''}>${esc(T.model)}</span></div>
+   <label class="f">Your score against the rubric</label><div class="scale" id="rate">${[0,1,2,3,4].map(v=>`<button data-v="${v}" aria-pressed="${v===S.summaryScore}">${v}</button>`).join('')}</div>
+   <div class="row"><button class="btn seal-b" id="fin" ${S.summaryScore===null?'disabled':''}>See my results</button></div>`;
+   q('#rate').onclick=e=>{const c=e.target.closest('[data-v]');if(!c)return;S.summaryScore=+c.dataset.v;q('#rate').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.summaryScore));q('#fin').disabled=false};
+   q('#fin').onclick=()=>{S.step=4;render();window.scrollTo(0,0)}};
+  q('#check').onclick=()=>{if(!S.summary.trim()){q('#sumfb').innerHTML='<p class="note">Write your summary first.</p>';return}showRate()};
+  const reTutor=()=>{const old=app.querySelector('.tutor');if(!old)return;const t=document.createElement('div');t.innerHTML=tutorBox();old.replaceWith(t.firstElementChild);bindTutor(reTutor)};bindTutor(reTutor);
+  const ai=q('#ai');if(ai)ai.onclick=async()=>{
+    if(!S.summary.trim()){q('#sumfb').innerHTML='<p class="note">Write your summary first.</p>';return}
+    ai.disabled=true;q('#sumfb').innerHTML='<p class="note">Reading your summary…</p>';
+    try{const v=await coach({mode:'feedback',text_id:S.textId,summary:S.summary,lang:setup.lang});
+      const sc=Math.max(0,Math.min(4,Math.round(+v.score||0)));S.summaryScore=sc;
+      showRate(`<div class="coach"><span class="who">Claude’s feedback · suggested score ${sc}/4</span>${esc(v.feedback||'')}</div>`)}
+    catch(e){showRate(`<p class="note">${esc(e.message||'Feedback isn’t available right now.')} Use the model answer instead.</p>`)}
+    ai.disabled=false};
+}
+
+/* ---------- step 4: reflect ---------- */
+function results(){
+  const T=S.text,qs=T.q,correct=qs.filter((x,i)=>S.answers[i]===x.a).length;
+  const mcq=Math.round(correct/qs.length*100), sum=Math.round((S.summaryScore||0)/4*100);
+  const score=Math.round(.7*mcq+.3*sum), glossRate=S.tokCount?S.glossed.size/S.tokCount:0;
+  const byType=t=>qs.map((x,i)=>[x,i]).filter(([x])=>t.includes(x.type));
+  const ok=arr=>arr.length&&arr.every(([x,i])=>S.answers[i]===x.a);
+  let autoGoal=null;
+  if(S.goal==='gist')autoGoal=ok(byType(['Gist']))&&glossRate<=.05;
+  if(S.goal==='detail')autoGoal=byType(['Detail','Sequencing']).filter(([x,i])=>S.answers[i]===x.a).length>=Math.ceil(byType(['Detail','Sequencing']).length*.8);
+  if(S.goal==='vocab')autoGoal=ok(byType(['Vocabulary in context']));
+  if(S.goal==='speed')autoGoal=S.readSec<=band(S.band).mins*60;
+  const missed=[...new Set(qs.filter((x,i)=>S.answers[i]!==x.a).map(x=>x.s))];
+  return {correct,total:qs.length,mcq,score,glossRate,autoGoal,missed};
+}
+function recommend(r){
+  const prev=store.history.filter(h=>h.band===S.band).slice(-1)[0];
+  if(r.score>=85&&r.glossRate<=.03)return {b:Math.min(6,S.band+1),why:'High score with very little help: try the next level up.'};
+  if(r.score>=85)return {b:S.band,why:'High score, but you tapped quite a few words. Stay at this level and try “Guess, then check”.'};
+  if(r.score>=60)return {b:S.band,why:'Solid result. Stay at this level; a text on the same topic will recycle the new words.'};
+  if(prev&&prev.score<60)return {b:Math.max(1,S.band-1),why:'Two harder sessions in a row: a level down will let you practise strategies with less strain.'};
+  return {b:S.band,why:'Stay at this level with pinyin on for new words and a word preview before reading.'};
+}
+function renderReflect(){
+  const r=results(), cal=S.conf*20-r.score, rec=recommend(r), st=strat(S.strategy);
+  const calMsg=cal>25?'You were more confident than your score. Next time, add a quick self-check after each paragraph.':cal<-25?'You did better than you expected. Trust your strategies: try a slightly harder goal next time.':'Your confidence matched your result well. That is a sign of good self-monitoring.';
+  const lv=S.scaf;
+  app.innerHTML=`${rail(4)}<div class="grid2 fade"><section class="card">
+  <h2>After reading: how did it go?</h2>
+  <div class="cols3" style="margin:18px 0">
+   <div class="stat"><small>Session score</small><div class="big">${r.score}</div><small>${r.correct}/${r.total} questions · summary ${S.summaryScore}/4</small></div>
+   <div class="stat"><small>Your goal</small><div style="font-weight:500;margin:6px 0">${esc(S.goalText||'—')}</div><small>${r.autoGoal===null?'Judge this one yourself below':r.autoGoal?'The evidence says: met':'The evidence says: not yet'}</small></div>
+   <div class="stat"><small>Confidence vs result</small><div style="font-weight:500;margin:6px 0">${S.conf}/5 → ${r.score}</div><small>${esc(calMsg)}</small></div>
+  </div>
+  <div class="kv"><span>Reading time</span><span>${Math.floor(S.readSec/60)} min ${S.readSec%60} s</span></div>
+  <div class="kv"><span>Words tapped for help</span><span>${S.glossed.size} (${Math.round(r.glossRate*100)}% of words)</span></div>
+  <div class="kv"><span>Check-ins answered</span><span>${Object.values(S.checks).filter(v=>v.trim()).length} of ${checkinParas(S.text.paras.length).length}</span></div>
+  <label class="f">1. Did you meet your goal?</label>
+  <div class="chips" id="sg">${[['yes','Yes'],['partly','Partly'],['no','Not yet']].map(([v,t])=>`<button class="chip" data-v="${v}" aria-pressed="${S.selfGoal===v}">${t}</button>`).join('')}</div>
+  <label class="f">2. What affected your result most?</label>
+  <div class="chips" id="at">${ATTR.map(a=>`<button class="chip" data-v="${a.id}" aria-pressed="${S.attr===a.id}">${esc(a.t)}</button>`).join('')}</div>
+  <div id="atfb"></div>
+  <label class="f" for="refl">3. ${lv<=1?'Complete the sentence: “The strategy '+esc(st.n)+' helped / didn’t help because…”':'What worked, and what got in the way?'}</label>
+  <textarea id="refl">${esc(S.reflection)}</textarea>
+  <label class="f" for="plan">4. Your plan for next time</label>
+  <textarea id="plan" placeholder="e.g. Next time I’ll guess new words from the sentence before tapping.">${esc(S.plan)}</textarea>
+  ${r.missed.length?`<p class="note">Strategies that would have helped with the questions you missed: ${r.missed.map(id=>'<b>'+esc(strat(id).n)+'</b>').join(', ')}.</p>`:''}
+  <div class="row"><button class="btn seal-b" id="saveS" ${S.selfGoal&&S.attr?'':'disabled'}>Save to my journal</button><span class="note">Choose an answer for 1 and 2 to save.</span></div>
+  </section>
+  <aside class="card margin"><h3>Next text</h3>
+   <div class="coach"><span class="who">Coach recommends ${esc(band(rec.b).hsk.split(' ·')[0])}</span>${esc(rec.why)}</div>
+   <h3 style="margin-top:18px">New words</h3>
+   ${S.glossed.size?`<p class="note">Added to your review list:</p><p class="hz" style="font-size:20px">${[...S.glossed].map(esc).join('、')}</p>`:'<p class="note">You didn’t tap any words. Nice.</p>'}
+  </aside></div>`;
+  const q=s=>app.querySelector(s);
+  const upd=()=>{q('#saveS').disabled=!(S.selfGoal&&S.attr)};
+  q('#sg').onclick=e=>{const c=e.target.closest('[data-v]');if(!c)return;S.selfGoal=c.dataset.v;q('#sg').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.selfGoal));upd()};
+  q('#at').onclick=e=>{const c=e.target.closest('[data-v]');if(!c)return;S.attr=c.dataset.v;q('#at').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.attr));
+    const a=ATTR.find(x=>x.id===S.attr);
+    q('#atfb').innerHTML=a.c==='fixed'?`<div class="coach"><span class="who">Coach</span>Reading Chinese is a skill, not a fixed talent. Today you tapped ${S.glossed.size} words and got ${r.correct} of ${r.total} questions. What is one thing you could do differently, like trying <b>${esc(strat(r.missed[0]||'context').n)}</b>?</div>`:a.c==='ext'?'<div class="coach"><span class="who">Coach</span>Texts do vary. Is there also something you did, like a strategy or your focus, that made a difference?</div>':'<div class="coach"><span class="who">Coach</span>Good: that is something you control, so you can use it again or change it next time.</div>';upd()};
+  q('#refl').oninput=e=>S.reflection=e.target.value;
+  q('#plan').oninput=e=>S.plan=e.target.value;
+  q('#saveS').onclick=()=>{
+    store.history.push({date:new Date().toISOString(),band:S.band,title:S.text.title,topic:S.topic,source:S.source,goal:S.goal,goalText:S.goalText,strategy:S.strategy,conf:S.conf,interest:S.interest,
+      score:r.score,mcq:r.mcq,summary:S.summaryScore,glossRate:+r.glossRate.toFixed(3),readSec:S.readSec,autoGoal:r.autoGoal,selfGoal:S.selfGoal,attr:S.attr,reflection:S.reflection,plan:S.plan,scaf:S.scaf,
+      checkAnswered:Object.values(S.checks).filter(v=>v.trim()).length,glossed:[...S.glossed],recBand:rec.b,asg:S.asg||'',tutor:S.tutorTurns||0});
+    store.band=rec.b;setup.band=rec.b;save();S=null;tab='dashboard';document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x.dataset.tab==='dashboard'));render();window.scrollTo(0,0)};
+}
+
+/* ---------- strategies tab ---------- */
+function renderLib(){
+  const groups=[...new Set(STRATS.map(s=>s.g))];
+  const use=id=>store.history.filter(h=>h.strategy===id);
+  app.innerHTML=`<section class="fade lib"><h2>Reading strategy library</h2>
+  <p class="lead">Each strategy is a tool. Pick one before you read, use it while reading, and check afterwards whether it helped.</p>
+  ${groups.map(g=>`<h3>${esc(g)}</h3><div class="sgrid">${STRATS.filter(s=>s.g===g).map(s=>{const u=use(s.id);const avg=u.length?Math.round(u.reduce((a,b)=>a+b.score,0)/u.length):null;
+   return `<div class="strat"><b>${esc(s.n)}</b><span>${esc(s.how)}</span><span class="hz" style="color:var(--ink);margin:6px 0">${esc(s.ex)}</span><span>Self-check: ${esc(s.during)}</span><span style="margin-top:6px">${u.length?`Used ${u.length}× · average score ${avg}`:'Not used yet'}</span></div>`}).join('')}</div>`).join('')}</section>`;
+}
+
+/* ---------- dashboard ---------- */
+function renderDash(){
+  const H=store.history;
+  if(!H.length){app.innerHTML=`<section class="card fade"><h2>My progress</h2><p class="empty">No sessions yet. Finish one reading in Practice and your goals, strategies, reflections and new words will appear here.</p><p class="note">${esc(syncNote())}</p></section>${acctPanel()}`;bindAcct();return}
+  const avg=Math.round(H.reduce((a,b)=>a+b.score,0)/H.length);
+  const met=H.filter(h=>h.selfGoal==='yes'||h.autoGoal).length;
+  const per={};H.forEach(h=>{(per[h.strategy]=per[h.strategy]||[]).push(h.score)});
+  const rows=Object.entries(per).sort((a,b)=>b[1].length-a[1].length);
+  const maxN=Math.max(...rows.map(r=>r[1].length));
+  const last=H.slice(-10);
+  const words=Object.entries(store.vocab).sort((a,b)=>b[1].added-a[1].added);
+  const due=words.filter(([,v])=>!v.learned);
+  app.innerHTML=`<section class="fade"><h2>My progress</h2>
+  <p class="lead">${H.length} session${H.length>1?'s':''} · current level ${esc(band(store.band||H[H.length-1].band).hsk.split(' ·')[0])} · support level ${SCAF[scaffoldLevel()]}</p>
+  <div class="cols3">
+   <div class="stat"><small>Average score</small><div class="big">${avg}</div><small>last session ${H[H.length-1].score}</small></div>
+   <div class="stat"><small>Goals met</small><div class="big">${met}/${H.length}</div><small>by your own judgment or the evidence</small></div>
+   <div class="stat"><small>Words to review</small><div class="big">${due.length}</div><small>${words.length-due.length} marked as learned</small></div>
+  </div>
+  ${acctPanel()}
+  <div class="grid2" style="margin-top:24px">
+   <div class="card"><h3>Strategy use</h3><p class="note">How often you chose each strategy, and your average score with it.</p>
+    <div class="bars">${rows.map(([id,s])=>`<div class="b"><span>${esc(strat(id).n)}</span><span class="t"><i style="width:${s.length/maxN*100}%"></i></span><span>${s.length}× · ${Math.round(s.reduce((a,b)=>a+b,0)/s.length)}</span></div>`).join('')}</div>
+    <h3 style="margin-top:24px">Confidence vs score</h3><p class="note">Last ${last.length} sessions. Closer bars mean better self-monitoring.</p>
+    <div class="cal">${last.map(h=>`<div class="c" title="${esc(h.title)}"><i class="cf" style="height:${h.conf*20}%"></i><i class="sc" style="height:${Math.max(2,h.score)}%"></i></div>`).join('')}</div>
+    <div class="legend"><span><i style="background:var(--soft)"></i>confidence (×20)</span><span><i style="background:var(--seal)"></i>score</span></div>
+   </div>
+   <div class="card"><h3>Vocabulary review</h3>
+    ${due.length?`<table class="stack"><thead><tr><th>Word</th><th>Pinyin</th><th>Meaning</th><th></th></tr></thead><tbody>${due.slice(0,12).map(([w,v])=>`<tr><td class="hz" style="font-size:19px">${esc(w)}</td><td>${esc(v.p)}</td><td>${esc(v.e)}</td><td><button class="tog" data-learn="${esc(w)}">Learned</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nothing to review.</p>'}
+   </div>
+  </div>
+  <div class="card" style="margin-top:24px"><h3>Reflection journal</h3>
+   <table class="stack"><thead><tr><th>Date</th><th>Text</th><th>Goal · strategy</th><th>Score</th><th>Goal met</th><th>Reflection and plan</th></tr></thead><tbody>
+   ${H.slice().reverse().map(h=>`<tr><td>${esc(h.date.slice(0,10))}</td><td><span class="hz">${esc(h.title)}</span><br><span class="note">${esc(band(h.band).name)} · ${esc(h.topic)}</span></td><td>${esc(h.goalText)}<br><span class="note">${esc(strat(h.strategy).n)}</span></td><td>${N(h.score)}</td><td>${esc({yes:'Yes',partly:'Partly',no:'Not yet'}[h.selfGoal]||'')}</td><td>${esc(h.reflection)}${h.plan?`<br><b>Next:</b> ${esc(h.plan)}`:''}${myComments[h.date]?`<div class="coach" style="margin:8px 0 0"><span class="who">Your teacher</span>${esc(myComments[h.date].text)}</div>`:''}</td></tr>`).join('')}
+   </tbody></table>
+   <div class="row"><button class="btn ghost" id="copy">Copy my data (JSON)</button><button class="btn ghost" id="clear">Clear history</button><span class="note" id="cmsg">${esc(syncNote())}</span></div>
+  </div></section>`;
+  app.querySelectorAll('[data-learn]').forEach(b=>b.onclick=()=>{store.vocab[b.dataset.learn].learned=true;save();renderDash()});
+  app.querySelector('#copy').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(store,null,1)).then(()=>{app.querySelector('#cmsg').textContent='Copied.'},()=>{app.querySelector('#cmsg').textContent='Copy is not available here.'})};
+  const cl=app.querySelector('#clear');cl.onclick=()=>{if(cl.dataset.c){store.history=[];store.vocab={};store.clearedAt=Date.now();save();renderDash()}else{cl.dataset.c='1';cl.textContent=canSave&&remoteReady?'Tap again to clear, here and in your account':'Tap again to clear'}};
+  bindAcct();
+}
+
+/* ---------- account: email sign-in, progress saved to the student's account, class ---------- */
+const sb=window.supabase&&SUPABASE_URL&&SUPABASE_KEY?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+let me=null; // {id,email,name,role,class_id,className}
+let booted=false,isTeacher=false,canSave=false,remoteReady=false,authMode='in',authMsg='',authEmail='';
+let assignments=[],myComments={},activeAsg=null;
+let roster=[],classComments={},classLoaded=false,classErr='',demo=false,pick=null,drafts={},pendingRender=false,tmsg='',myClasses=[],classId=null;
+const N=v=>Number.isFinite(+v)?+v:0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+const qs={};const queue=(k,f)=>(qs[k]=(qs[k]||Promise.resolve()).catch(()=>{}).then(f));
+const here=()=>location.origin+location.pathname;
+function setSync(t,kind){const s=document.getElementById('sync');if(!s)return;s.textContent=t;s.className='sync'+(kind?' '+kind:'')+(t?'':' hide')}
+const clean=h=>{h=h&&typeof h==='object'?h:{};return {date:String(h.date||''),band:clamp(N(h.band)||1,1,7),title:String(h.title||''),topic:String(h.topic||''),source:String(h.source||''),goal:String(h.goal||''),goalText:String(h.goalText||''),strategy:String(h.strategy||''),
+ conf:clamp(N(h.conf)||3,1,5),interest:clamp(N(h.interest)||3,1,5),score:clamp(Math.round(N(h.score)),0,100),mcq:N(h.mcq),summary:h.summary==null?null:N(h.summary),glossRate:N(h.glossRate),readSec:N(h.readSec),
+ autoGoal:h.autoGoal==null?null:!!h.autoGoal,selfGoal:String(h.selfGoal||''),attr:String(h.attr||''),reflection:String(h.reflection||'').slice(0,2000),plan:String(h.plan||'').slice(0,1000),scaf:clamp(N(h.scaf)||1,1,4),
+ checkAnswered:N(h.checkAnswered),glossed:Array.isArray(h.glossed)?h.glossed.slice(0,40).map(String):[],recBand:N(h.recBand)||null,asg:String(h.asg||''),tutor:N(h.tutor)}};
+const cleanVocab=v=>{const o={};Object.entries(v&&typeof v==='object'?v:{}).slice(0,600).forEach(([w,x])=>{if(x&&typeof x==='object')o[String(w)]={p:String(x.p||''),e:String(x.e||''),seen:N(x.seen),added:N(x.added),learned:!!x.learned}});return o};
+const cleanAsg=r=>({id:String(r.id),class_id:String(r.class_id||''),title:String(r.title||'Reading').slice(0,120),band:clamp(N(r.band)||1,1,7),strategy:String(r.strategy||''),goal:String(r.goal||''),due:String(r.due||'').slice(0,10),note:String(r.note||'').slice(0,300),createdAt:String(r.created_at||'')});
+const fmtDate=iso=>{const t=Date.parse(iso);return Number.isFinite(t)?new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''};
+const sortAsg=()=>assignments.sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0);
+
+function merge(r){
+  const cut=Math.max(N(store.clearedAt),N(r.clearedAt));store.clearedAt=cut||null;
+  const after=d=>!cut||Date.parse(d)>cut;
+  const seen=new Set(store.history.map(h=>h.date));
+  (Array.isArray(r.history)?r.history:[]).map(clean).forEach(h=>{if(h.date&&!seen.has(h.date)&&after(h.date)){store.history.push(h);seen.add(h.date)}});
+  store.history=store.history.filter(h=>after(h.date)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  Object.entries(cleanVocab(r.vocab)).forEach(([w,v])=>{if(cut&&v.added<=cut)return;const l=store.vocab[w];if(!l)store.vocab[w]=v;else if(v.learned)l.learned=true});
+  if(!store.band&&r.band)store.band=clamp(N(r.band),1,7);
+}
+function remoteDoc(){
+  const v=Object.entries(store.vocab).sort((a,b)=>N(b[1].added)-N(a[1].added)).slice(0,400);
+  return {history:store.history.slice(-80).map(h=>Object.assign({},h,{glossed:(h.glossed||[]).slice(0,40)})),vocab:Object.fromEntries(v),band:store.band||null,scaf:scaffoldLevel(),sessions:store.history.length,clearedAt:store.clearedAt||null,updatedAt:new Date().toISOString()};
+}
+
+/* ---- talking to the server function (Claude) ---- */
+async function coach(body){
+  const fail=(m,c)=>Object.assign(new Error(m),{code:c});
+  if(!sb)throw fail('The page can’t reach the server.','net');
+  let session=null;try{session=(await sb.auth.getSession()).data.session}catch(e){}
+  if(!session)throw fail('Please sign in again.','auth');
+  let r;
+  try{r=await fetch(SUPABASE_URL+'/functions/v1/coach',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY},body:JSON.stringify(body)})}
+  catch(e){throw fail('The server couldn’t be reached. Check your connection and try again.','net')}
+  let v=null;try{v=await r.json()}catch(e){}
+  if(!r.ok){
+    const code=v&&v.error||'http';
+    if(code==='nokey'){claudeOff=true;aiNote()}
+    if(code==='class'&&me&&me.role!=='teacher'){me.class_id=null;me.className=''}
+    throw fail(v&&v.message||'Something went wrong. Try again.',code);
+  }
+  return v||{};
+}
+
+/* ---- saving progress ---- */
+let pushT=null,loadT=null;
+function schedulePush(){if(!sb||!me||!canSave||!remoteReady)return;clearTimeout(pushT);setSync('Saving…');pushT=setTimeout(pushRemote,1500)}
+function pushRemote(){
+  clearTimeout(pushT);pushT=null;
+  if(!sb||!me||!canSave)return Promise.resolve();
+  const uid=me.id;
+  return queue('progress',async()=>{
+    if(!me||me.id!==uid)return;
+    try{const {data,error}=await withTimeout(sb.from('progress').select('data').eq('user_id',uid).maybeSingle(),8000);if(!error&&data&&data.data)merge(data.data);localSave()}catch(e){}
+    if(!me||me.id!==uid)return;
+    try{const {error}=await withTimeout(sb.from('progress').upsert({user_id:uid,data:remoteDoc(),updated_at:new Date().toISOString()}),10000);if(error)throw error;setSync('Saved to your account','ok')}
+    catch(e){setSync('Not saved to your account yet. Trying again soon.','warn');pushT=setTimeout(pushRemote,30000)}
+  });
+}
+async function loadProgress(){
+  clearTimeout(loadT);if(!me)return;const uid=me.id;
+  setSync('Loading your progress…');
+  let ok=false;
+  try{const {data,error}=await withTimeout(sb.from('progress').select('data').eq('user_id',uid).maybeSingle(),10000);if(error)throw error;if(!me||me.id!==uid)return;if(data&&data.data)merge(data.data);ok=true}catch(e){}
+  if(!me||me.id!==uid)return;
+  localSave();canSave=ok;remoteReady=ok;
+  if(ok){if(store.history.length)pushRemote();else setSync('Saved to your account','ok')}
+  else{setSync('Saved in this browser for now','warn');loadT=setTimeout(loadProgress,30000)}
+  if(store.band&&!S)setup.band=store.band;
+}
+function syncNote(){
+  if(canSave&&remoteReady)return 'Your progress is saved to your account, so it follows you to any device. Your teacher can see it.';
+  return 'Your account couldn’t be reached, so progress is kept in this browser for now and saved to your account when the connection is back.';
+}
+
+/* ---- who is signed in ---- */
+async function loadMe(user){
+  const {data:p,error}=await sb.from('profiles').select('display_name,role,class_id').eq('id',user.id).maybeSingle();
+  if(error)throw error;
+  let className='';
+  if(p&&p.class_id){const {data:c}=await sb.from('classes').select('name').eq('id',p.class_id).maybeSingle();className=c?String(c.name||''):''}
+  const meta=user.user_metadata||{};
+  return {id:user.id,email:user.email||'',name:String((p&&p.display_name)||meta.display_name||'').slice(0,60),role:p&&p.role==='teacher'?'teacher':'student',class_id:p&&p.class_id||null,className};
+}
+function showWho(){
+  document.getElementById('who').textContent=me?(me.name||me.email):'';
+  document.getElementById('out').classList.toggle('hide',!me);
+  document.getElementById('tTab').classList.toggle('hide',!isTeacher);
+}
+let signing=null;
+async function signedIn(user){
+  if(me&&me.id===user.id)return;
+  if(signing===user.id)return;signing=user.id;
+  let m;
+  try{m=await withTimeout(loadMe(user),10000)}catch(e){m={id:user.id,email:user.email||'',name:String((user.user_metadata||{}).display_name||''),role:'student',class_id:null,className:'',partial:true}}
+  signing=null;
+  me=m;isTeacher=me.role==='teacher';booted=true;
+  KEYU=KEY+':'+me.id;
+  let mine=null;try{mine=JSON.parse(localStorage.getItem(KEYU))}catch(e){}
+  store.history=(mine&&Array.isArray(mine.history)?mine.history:[]).map(clean).filter(h=>h.date);
+  store.vocab=cleanVocab(mine&&mine.vocab);store.clearedAt=mine&&mine.clearedAt||null;store.band=mine&&mine.band||null;store.lang=mine&&mine.lang||'English';
+  setup.band=store.band||2;setup.lang=store.lang;S=null;activeAsg=null;
+  if(authMode!=='newpw'){authMode='in';authMsg=''}
+  showWho();render();
+  if(me.partial){setTimeout(async()=>{try{const m2=await loadMe(user);if(me&&me.id===m2.id){Object.assign(me,m2,{partial:false});isTeacher=me.role==='teacher';showWho();await loadClassStuff();softRender()}}catch(e){}},15000)}
+  await loadProgress();
+  await loadClassStuff();
+  softRender();
+}
+function signedOut(){
+  me=null;isTeacher=false;canSave=false;remoteReady=false;clearTimeout(pushT);clearTimeout(loadT);pushT=null;S=null;
+  store.history=[];store.vocab={};store.band=null;store.clearedAt=null;KEYU=KEY;
+  assignments=[];myComments={};roster=[];classComments={};myClasses=[];classId=null;classLoaded=false;demo=false;pick=null;drafts={};tmsg='';activeAsg=null;
+  tab='practice';document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x.dataset.tab==='practice'));
+  booted=true;setSync('');showWho();render();
+}
+
+/* ---- class data ---- */
+async function loadAsg(){
+  try{const {data,error}=await sb.from('assignments').select('*');if(error)throw error;assignments=(data||[]).map(cleanAsg);sortAsg()}catch(e){}
+}
+async function loadComments(){
+  try{const {data,error}=await sb.from('comments').select('session_date,body,created_at').eq('student_id',me.id);if(error)throw error;myComments={};(data||[]).forEach(c=>myComments[c.session_date]={text:String(c.body||''),at:String(c.created_at||'')})}catch(e){}
+}
+async function loadClassStuff(){
+  if(!me)return;
+  await loadAsg();await loadComments();
+  if(isTeacher)await loadClass();
+}
+async function loadClass(){
+  if(!me||!isTeacher)return;
+  classErr='';
+  try{
+    const {data:cs,error}=await sb.from('classes').select('id,name,join_code,created_at').eq('teacher_id',me.id).order('created_at');if(error)throw error;
+    myClasses=cs||[];if(!myClasses.some(c=>c.id===classId))classId=myClasses[0]?myClasses[0].id:null;
+    const nextRoster=[],nextComments={};
+    if(classId){
+      const {data:ps,error:e2}=await sb.from('profiles').select('id,display_name').eq('class_id',classId).neq('id',me.id);if(e2)throw e2;
+      const ids=(ps||[]).map(p=>p.id);
+      let prog=[],coms=[];
+      if(ids.length){
+        const r1=await sb.from('progress').select('user_id,data,updated_at').in('user_id',ids);if(r1.error)throw r1.error;prog=r1.data||[];
+        const r2=await sb.from('comments').select('student_id,session_date,body,created_at').in('student_id',ids);if(r2.error)throw r2.error;coms=r2.data||[];
+      }
+      const pm={};prog.forEach(p=>pm[p.user_id]=p);
+      (ps||[]).forEach(p=>{const row=pm[p.id]||{},d=row.data||{};nextRoster.push({id:p.id,name:String(p.display_name||'').slice(0,60),history:(Array.isArray(d.history)?d.history:[]).map(clean).filter(h=>h.date),band:N(d.band)||null,vocabN:Object.keys(d.vocab||{}).length,updatedAt:String(row.updated_at||'')})});
+      coms.forEach(c=>{(nextComments[c.student_id]=nextComments[c.student_id]||{})[c.session_date]={text:String(c.body||''),at:String(c.created_at||'')}});
+    }
+    roster=nextRoster;classComments=nextComments;
+  }catch(e){classErr='The class data couldn’t be read. Use Refresh to try again.'}
+  classLoaded=true;
+}
+function refreshFor(t){
+  if(!me)return;
+  if(t==='teacher'&&isTeacher&&!demo)loadClass().then(()=>{loadAsg().then(()=>{if(tab==='teacher')softRender()})});
+  if(t==='practice'&&(!S||S.step===0))loadAsg().then(()=>{if(onSetup())softRender()});
+  if(t==='dashboard')loadComments().then(()=>{if(tab==='dashboard')softRender()});
+}
+async function joinClass(code,msg,btn){
+  code=String(code||'').trim().toUpperCase();
+  if(!code){msg.textContent='Type the class code from your teacher.';return}
+  btn.disabled=true;msg.textContent='Joining…';
+  const {data,error}=await sb.rpc('join_class',{code});
+  if(error){btn.disabled=false;msg.textContent=/code/i.test(error.message||'')?'No class has that code. Check it with your teacher.':'You weren’t added to the class. Try again.';return}
+  try{const {data:p}=await sb.from('profiles').select('class_id').eq('id',me.id).maybeSingle();me.class_id=p&&p.class_id||me.class_id}catch(e){}
+  me.className=String(data||'');claudeOff=false;
+  await loadClassStuff();render();
+}
+
+function softRender(){const a=document.activeElement;if(a&&app.contains(a)&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)){pendingRender=true;return}render()}
+app.addEventListener('focusout',e=>{if(!pendingRender)return;if(e.relatedTarget&&app.contains(e.relatedTarget))return;setTimeout(()=>{if(pendingRender)softRender()},60)});
+const onSetup=()=>tab==='practice'&&(!S||S.step===0);
+
+/* ---- sign in, sign up, reset password ---- */
+const authErr=e=>{const m=String(e&&e.message||'');
+  if(/invalid login credentials/i.test(m))return 'That email and password don’t match. Check them, or use “Forgot your password?”.';
+  if(/email not confirmed/i.test(m))return 'Confirm your email first: open the link we sent you, then sign in.';
+  if(/already registered|already been registered/i.test(m))return 'That email already has an account. Sign in instead.';
+  if(/rate limit|too many|security purposes/i.test(m))return 'Too many tries for now. Wait a minute and try again.';
+  if(/password/i.test(m)&&/(least|short|weak|characters)/i.test(m))return 'Choose a longer password: at least 8 characters.';
+  if(/fetch|network/i.test(m))return 'The server couldn’t be reached. Check your connection and try again.';
+  return m||'That didn’t work. Try again.'};
+function renderAuth(){
+  if(!sb){app.innerHTML=`<section class="card auth fade"><h2>Can’t reach the server</h2><p class="note">The sign-in part of the page didn’t load. Check your connection and reload the page.</p></section>`;return}
+  if(!booted){app.innerHTML=`<section class="card auth fade"><p class="note">Loading…</p></section>`;return}
+  const m=authMode;
+  const head={in:'Sign in',up:'Create your account',forgot:'Reset your password',newpw:'Choose a new password'}[m];
+  const email=`<label class="f" for="aE">Email</label><input type="email" id="aE" autocomplete="email" required value="${esc(authEmail)}">`;
+  const link=(to,t)=>`<button type="button" class="linkbtn" data-m="${to}">${t}</button>`;
+  const form={
+    in:`${email}<label class="f" for="aP">Password</label><input type="password" id="aP" autocomplete="current-password" required>
+      <div class="row"><button class="btn seal-b" type="submit">Sign in</button></div>
+      <p class="note">${link('up','Create an account')} · ${link('forgot','Forgot your password?')}</p>`,
+    up:`<label class="f" for="aN">Your name (your teacher sees it)</label><input type="text" id="aN" maxlength="60" autocomplete="name" required placeholder="e.g. Li Ming / 李明">
+      ${email}<label class="f" for="aP">Password (at least 8 characters)</label><input type="password" id="aP" autocomplete="new-password" minlength="8" maxlength="72" required>
+      <label class="f" for="aC">Class code from your teacher</label><input type="text" id="aC" maxlength="12" autocomplete="off" placeholder="e.g. 7F3K2Q" style="text-transform:uppercase">
+      <p class="note">No code yet? Leave it empty and add it later under My progress. Teachers leave it empty too.</p>
+      <div class="row"><button class="btn seal-b" type="submit">Create account</button></div>
+      <p class="note">${link('in','I already have an account')}</p>`,
+    forgot:`${email}<div class="row"><button class="btn seal-b" type="submit">Send me a reset link</button></div><p class="note">${link('in','Back to sign in')}</p>`,
+    newpw:`<label class="f" for="aP">New password (at least 8 characters)</label><input type="password" id="aP" autocomplete="new-password" minlength="8" maxlength="72" required>
+      <div class="row"><button class="btn seal-b" type="submit">Save new password</button></div>`}[m];
+  app.innerHTML=`<section class="card auth fade"><h2>${head}</h2>${m==='in'||m==='up'?'<p class="lead">Your readings, goals and reflections are saved to your account, so they follow you to any device, and your teacher can see them.</p>':''}
+   <form id="authF">${form}</form><p class="note" id="aM" role="status">${esc(authMsg)}</p></section>`;
+  const f=app.querySelector('#authF'),g=s=>app.querySelector(s),say=t=>{authMsg=t;g('#aM').textContent=t};
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const e=g('#aE');if(e)authEmail=e.value.trim();authMode=b.dataset.m;authMsg='';renderAuth()});
+  f.onsubmit=async e=>{e.preventDefault();
+    const btn=f.querySelector('button[type=submit]');const em=g('#aE'),pw=g('#aP');
+    if(em)authEmail=em.value.trim();
+    btn.disabled=true;say('One moment…');
+    try{
+      if(m==='in'){const {error}=await sb.auth.signInWithPassword({email:authEmail,password:pw.value});if(error)throw error;authMsg='';return}
+      if(m==='up'){
+        const name=g('#aN').value.trim(),code=g('#aC').value.trim().toUpperCase();
+        if(!name){say('Type your name.');btn.disabled=false;return}
+        if(pw.value.length<8){say('Choose a password of at least 8 characters.');btn.disabled=false;return}
+        if(code){const {data:cn,error:ce}=await sb.rpc('check_join_code',{code});if(ce)throw ce;if(!cn){say('No class has that code. Check it with your teacher, or leave it empty for now.');btn.disabled=false;return}}
+        const {data,error}=await sb.auth.signUp({email:authEmail,password:pw.value,options:{data:{display_name:name,join_code:code},emailRedirectTo:here()}});
+        if(error)throw error;
+        if(data&&data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){say('That email already has an account. Sign in instead.');btn.disabled=false;return}
+        if(!data.session){authMode='in';authMsg='Almost done: open the link we just emailed you to confirm your account, then sign in here.';renderAuth()}
+        return}
+      if(m==='forgot'){const {error}=await sb.auth.resetPasswordForEmail(authEmail,{redirectTo:here()});if(error)throw error;authMode='in';authMsg='If that email has an account, a reset link is on its way. Open it on this device.';renderAuth();return}
+      if(m==='newpw'){if(pw.value.length<8){say('Choose a password of at least 8 characters.');btn.disabled=false;return}
+        const {error}=await sb.auth.updateUser({password:pw.value});if(error)throw error;authMode='in';authMsg='';setSync('New password saved','ok');render();return}
+    }catch(err){say(authErr(err));btn.disabled=false}
+  };
+}
+
+/* ---- My progress: account panel ---- */
+function acctPanel(){
+  if(!me)return '';
+  return `<div class="card" style="margin-top:24px"><h3>Your account</h3>
+  <div class="kv"><span>Signed in as</span><span>${esc(me.email)}</span></div>
+  <div class="kv"><span>Class</span><span>${me.className?esc(me.className):isTeacher?'Teacher account':'Not in a class yet'}</span></div>
+  <label class="f" for="nm">Your name (your teacher sees it)</label>
+  <div class="inline"><input type="text" id="nm" maxlength="60" value="${esc(me.name)}"><button class="btn ghost" id="nmB">Save name</button></div>
+  ${isTeacher?'':`<label class="f" for="jc2">${me.class_id?'Move to another class':'Join your class'}</label><div class="inline"><input type="text" id="jc2" maxlength="12" placeholder="Class code" autocomplete="off" style="text-transform:uppercase"><button class="btn ghost" id="jc2B">Join</button></div>`}
+  <p class="note" id="acM"></p></div>`;
+}
+function bindAcct(){
+  const g=s=>app.querySelector(s),msg=g('#acM');if(!msg)return;
+  g('#nmB').onclick=async()=>{const v=g('#nm').value.trim().slice(0,60);if(!v){msg.textContent='Type your name first.';return}
+    const {error}=await sb.from('profiles').update({display_name:v}).eq('id',me.id);
+    if(error){msg.textContent='Your name wasn’t saved. Try again.';return}me.name=v;showWho();msg.textContent='Name saved.'};
+  const j=g('#jc2B');if(j)j.onclick=()=>joinClass(g('#jc2').value,msg,j);
+}
+
+function initAuth(){
+  if(!sb){booted=true;render();return}
+  document.getElementById('out').onclick=async()=>{const b=document.getElementById('out');b.disabled=true;
+    if(pushT){try{await withTimeout(pushRemote(),8000)}catch(e){}}
+    try{await sb.auth.signOut()}catch(e){}
+    b.disabled=false;if(me)signedOut()};
+  sb.auth.onAuthStateChange((ev,session)=>{
+    // supabase advises not to await its own calls inside this callback, so work is deferred
+    if(ev==='PASSWORD_RECOVERY'){authMode='newpw';authMsg=''}
+    if(session&&session.user)setTimeout(()=>{signedIn(session.user).then(()=>{if(authMode==='newpw')render()})},0);
+    else if(ev==='SIGNED_OUT'||ev==='INITIAL_SESSION')setTimeout(()=>{if(me)signedOut();else{booted=true;render()}},0);
+  });
+  setTimeout(()=>{if(!booted){booted=true;render()}},8000);
+}
+
+/* ---------- class view (teacher) ---------- */
+const REFL=['I guessed 旅行 from the words around it before tapping.','Skimming the first sentence of each paragraph helped me find the main idea.','I tapped too many words. Next time I will finish the sentence first.','因为…所以 helped me follow the reasons.','I was not sure about the radical in 饭, so I checked it.','Scanning for numbers made the detail questions quick.','The text was long and I lost focus in paragraph 3.',''];
+const PLANS=['Chunk long sentences into parts.','Read once without tapping.','Use the title to predict first.','Look for connectives.','Set a time limit.',''];
+let demoData=null,demoComments={};
+function makeDemo(){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const pickr=a=>a[Math.floor(rnd()*a.length)];
+  const people=[['A',2,72,2],['B',1,55,1],['C',3,81,0],['D',2,64,12],['E',4,88,1],['F',3,49,3]];
+  return people.map(([L,b,base,idle],k)=>{const n=4+Math.floor(rnd()*6);const H=[];
+    for(let i=0;i<n;i++){const day=Date.now()-((n-i)*3+idle)*864e5;const s=pickr(STRATS).id;const g=pickr(GOALS);
+      let score=clamp(Math.round(base+(rnd()-.5)*24+(i-n/2)*2),20,100);if(L==='F'&&i>=n-2)score=clamp(score-15,20,58);
+      const conf=clamp(Math.round(score/20+(rnd()-.5)*2+(L==='B'?1.5:0)),1,5);
+      H.push(clean({date:new Date(day).toISOString(),band:b,title:pickr(TEXTS.filter(t=>Math.abs(t.band-b)<=1)).title,topic:pickr(TOPICS),source:'sample',goal:g.id,goalText:g.t,strategy:rnd()<.6?pickr(g.s):s,conf,interest:3,score,mcq:score,summary:Math.round(rnd()*4),glossRate:+(rnd()*.15).toFixed(3),readSec:120+Math.round(rnd()*300),autoGoal:score>=70,selfGoal:score>=75?'yes':score>=55?'partly':'no',attr:pickr(ATTR).id,reflection:pickr(REFL),plan:pickr(PLANS),scaf:clamp(1+Math.floor(i/3),1,4),checkAnswered:Math.round(rnd()*3)}))}
+    return {id:'demo'+L,name:'Demo student '+L,history:H,band:b,vocabN:10+Math.floor(rnd()*40),updatedAt:H[H.length-1].date}});
+}
+const classData=()=>demo?(demoData=demoData||makeDemo()):roster;
+const classCom=()=>demo?demoComments:classComments;
+const codeOf=list=>{const m={};list.map(r=>r.id).sort().forEach((id,i)=>m[id]='S'+String(i+1).padStart(2,'0'));return m};
+function stu(r){
+  const H=r.history,n=H.length,last=H[n-1];
+  const avg=n?Math.round(H.reduce((a,b)=>a+b.score,0)/n):null;
+  const met=H.filter(h=>h.selfGoal==='yes'||h.autoGoal).length;
+  const lastAt=last?last.date:r.updatedAt;const days=lastAt&&Number.isFinite(Date.parse(lastAt))?Math.floor((Date.now()-Date.parse(lastAt))/864e5):null;
+  const recent=H.slice(-5);const calib=recent.length?Math.round(recent.reduce((a,h)=>a+Math.abs(h.conf*20-h.score),0)/recent.length):null;
+  const flags=[];
+  if(n>=2&&H.slice(-2).every(h=>h.score<60))flags.push(['Needs support','']);
+  if(days!==null&&days>7)flags.push([`Inactive ${days} days`,'s']);
+  if(n>=3&&calib>30)flags.push(['Confidence off from scores','s']);
+  return {n,last,avg,met,days,flags,lastAt,scaf:n?scaffoldLevel(H):1,band:r.band||(last&&last.band)||null};
+}
+function nameOf(r,codes){return demo?r.name:(r.name||'Student '+codes[r.id])}
+function heatBg(avg){return avg>=75?'color-mix(in srgb,var(--ok) 34%,var(--bg))':avg>=60?'color-mix(in srgb,var(--ok) 14%,var(--bg))':'color-mix(in srgb,var(--seal) 24%,var(--bg))'}
+
+function newClassForm(primary){
+  return `<form id="ncF"><label class="f" for="ncN">Class name</label><input type="text" id="ncN" maxlength="80" required placeholder="e.g. Chinese 201 · Fall">
+   <div class="row"><button class="btn ${primary?'seal-b':'ghost'}" type="submit">Create class</button><span class="note" id="ncM"></span></div></form>`;
+}
+function bindNewClass(){
+  const f=app.querySelector('#ncF');if(!f)return;
+  f.onsubmit=async e=>{e.preventDefault();const n=app.querySelector('#ncN').value.trim();if(!n)return;const b=f.querySelector('button');b.disabled=true;
+    const {data,error}=await sb.rpc('create_class',{class_name:n});
+    if(error){app.querySelector('#ncM').textContent='The class wasn’t created. Try again.';b.disabled=false;return}
+    classId=data&&data.id||classId;tmsg='Class created. Share its code with your students.';await loadClass();render()};
+}
+function renderTeacher(){
+  if(!isTeacher){app.innerHTML=`<section class="card fade"><h2>Class view</h2><p class="empty">The class view is for teacher accounts.</p></section>`;return}
+  if(!demo&&!classLoaded){app.innerHTML=`<section class="card fade"><h2>Class view</h2><p class="note">Loading your class…</p></section>`;return}
+  if(!demo&&!myClasses.length){
+    app.innerHTML=`<section class="fade"><h2>Class view</h2>${classErr?`<div class="banner">${esc(classErr)}</div>`:''}
+    <div class="card" style="max-width:600px"><h3>Create your class</h3><p class="note">You’ll get a class code. Students type it when they create their account, and their readings then show up here.</p>${newClassForm(true)}</div>
+    <div class="row"><button class="btn ghost" id="demo">Preview with a demo class</button>${classErr?'<button class="btn ghost" id="refresh">Refresh</button>':''}</div></section>`;
+    bindNewClass();app.querySelector('#demo').onclick=()=>{demo=true;pick=null;tmsg='';render()};
+    const rf=app.querySelector('#refresh');if(rf)rf.onclick=async()=>{rf.disabled=true;await loadClass();render()};
+    return}
+  const list=classData(),codes=codeOf(list),com=classCom();
+  const cls=myClasses.find(c=>c.id===classId)||{};
+  const asgs=demo?[]:assignments.filter(a=>a.class_id===classId);
+  const st=list.map(r=>({r,s:stu(r)})).sort((a,b)=>(b.s.lastAt||'').localeCompare(a.s.lastAt||''));
+  const all=list.flatMap(r=>r.history);
+  const avg=all.length?Math.round(all.reduce((a,b)=>a+b.score,0)/all.length):null;
+  const week=st.filter(x=>x.s.days!==null&&x.s.days<=7).length;
+  const need=st.filter(x=>x.s.flags.some(f=>f[0]==='Needs support')).length;
+  if(pick&&!list.some(r=>r.id===pick))pick=null;
+  const used=STRATS.filter(s=>all.some(h=>h.strategy===s.id));
+  const sel=list.find(r=>r.id===pick);
+  const banner=demo?`<div class="banner">You’re looking at a made-up demo class. Nothing here is saved, and your real class is unchanged.</div>`
+    :`<div class="banner">Class code for <b>${esc(cls.name||'your class')}</b>: <b style="font-size:20px;letter-spacing:2px">${esc(cls.join_code||'')}</b>. Students type it when they create their account, or under My progress. Their work is stored in your Supabase project, so check your school’s rules on student data before class use.</div>`;
+  const classBar=demo?'':`${myClasses.length>1?`<label class="f" for="clsSel">Showing class</label><select id="clsSel" style="max-width:380px">${myClasses.map(c=>`<option value="${esc(c.id)}"${c.id===classId?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}
+   <details style="margin:10px 0 18px"><summary class="note" style="cursor:pointer">Make another class</summary>${newClassForm(false)}</details>`;
+  const rosterHtml=!list.length?`<p class="empty">${classErr?esc(classErr):'No students yet. Share the class code above; students appear here once they sign up with it.'}</p>`
+   :`<table class="stack"><thead><tr><th>Student</th><th>Level</th><th>Support</th><th class="num">Readings</th><th>Last active</th><th class="num">Average</th><th class="num">Last</th><th class="num">Goals met</th><th>Flags</th></tr></thead><tbody>
+   ${st.map(({r,s})=>`<tr class="pick${r.id===pick?' on':''}" data-p="${esc(r.id)}" tabindex="0"><td><b>${esc(nameOf(r,codes))}</b></td><td>${s.band?esc(band(s.band).hsk.split(' ·')[0]):'—'}</td><td>${esc(SCAF[s.scaf])}</td><td class="num">${s.n}</td><td>${esc(fmtDate(s.lastAt))||'—'}</td><td class="num">${s.avg??'—'}</td><td class="num">${s.last?s.last.score:'—'}</td><td class="num">${s.n?`${s.met}/${s.n}`:'—'}</td><td>${s.flags.map(f=>`<span class="flag ${f[1]}">${esc(f[0])}</span>`).join('')}</td></tr>`).join('')}
+   </tbody></table>`;
+  const heat=!used.length?'<p class="empty">Strategy use appears once students save readings.</p>'
+   :`<div class="scroll"><table class="heat"><thead><tr><th class="n">Student</th>${used.map(s=>`<th>${esc(s.n)}</th>`).join('')}</tr></thead><tbody>
+   ${st.map(({r})=>`<tr><td class="n">${esc(nameOf(r,codes))}</td>${used.map(s=>{const u=r.history.filter(h=>h.strategy===s.id);if(!u.length)return '<td></td>';const a=Math.round(u.reduce((x,h)=>x+h.score,0)/u.length);return `<td style="background:${heatBg(a)}" title="${esc(s.n)}: used ${u.length} times, average score ${a}">${u.length}× · ${a}</td>`}).join('')}</tr>`).join('')}
+   </tbody></table></div>
+   <div class="legend"><span><i style="background:${heatBg(80)}"></i>average 75+</span><span><i style="background:${heatBg(65)}"></i>60-74</span><span><i style="background:${heatBg(40)}"></i>under 60</span></div>`;
+  const reader=!sel?'<p class="empty">Click a student in the roster to read their goals, reflections and plans, and leave a comment on any reading.</p>'
+   :(()=>{const items=com[sel.id]||{};const H=sel.history.slice().reverse().slice(0,15);
+     return `<h3>${esc(nameOf(sel,codes))}</h3><p class="note">${sel.history.length} readings · ${sel.vocabN} words saved for review</p>${tmsg?`<p class="note"><b>${esc(tmsg)}</b></p>`:''}
+     ${demo?'':`<div class="row" style="margin-top:4px"><button class="tog" id="pwStu">Reset password</button><button class="tog" id="rmStu">Remove from class</button></div>
+      <div id="pwBox" class="hide"><label class="f" for="pwN">New password for this student (8 or more characters)</label><div class="inline"><input type="text" id="pwN" minlength="8" maxlength="72" autocomplete="off"><button class="btn ghost" id="pwB">Set password</button></div>
+      <p class="note">Give it to the student in person. They can change it later with “Forgot your password?”.</p></div>`}
+     ${H.length?H.map(h=>{const k=sel.id+'|'+h.date;const v=k in drafts?drafts[k]:(items[h.date]?.text||'');const at=ATTR.find(a=>a.id===h.attr);
+      return `<div style="border-top:1px solid var(--line);padding:12px 0"><div class="kv" style="border:0"><span><b class="hz">${esc(h.title)}</b> · ${esc(fmtDate(h.date))}</span><span>${h.score}</span></div>
+      <p class="note" style="margin:2px 0">${esc(band(h.band).hsk.split(' ·')[0])} · goal: ${esc(h.goalText||'—')} · strategy: ${esc(STRATS.find(s=>s.id===h.strategy)?.n||'—')} · goal met: ${esc({yes:'yes',partly:'partly',no:'not yet'}[h.selfGoal]||'—')} · tutor questions: ${h.tutor}${at?` · put it down to: ${esc(at.t)}`:''}</p>
+      ${h.reflection?`<p style="margin:6px 0">${esc(h.reflection)}</p>`:'<p class="note">No reflection written.</p>'}${h.plan?`<p style="margin:6px 0"><b>Next:</b> ${esc(h.plan)}</p>`:''}
+      <div class="tcom"><label class="note" for="c${esc(h.date)}">Your comment (the student sees it under My progress)</label><textarea id="c${esc(h.date)}" data-k="${esc(k)}" maxlength="600">${esc(v)}</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn ghost" data-save="${esc(h.date)}">Save comment</button>${items[h.date]?`<span class="note">Saved ${esc(fmtDate(items[h.date].at))}</span>`:''}</div></div></div>`}).join(''):'<p class="empty">No readings yet.</p>'}`})();
+  const asgList=asgs.length?asgs.map(a=>`<div class="kv"><span><b>${esc(a.title)}</b><br><span class="note">${esc(band(a.band).hsk.split(' ·')[0])}${a.strategy?' · '+esc(strat(a.strategy).n):''}${a.due?' · due '+esc(fmtDate(a.due+'T12:00:00')):''}</span></span><span><button class="tog" data-del="${esc(a.id)}">Remove</button></span></div>`).join(''):`<p class="note">${demo?'Assignments aren’t shown in the demo class.':'No assignments yet.'}</p>`;
+  app.innerHTML=`<section class="fade"><h2>Class view</h2>
+  <p class="lead">${list.length} student${list.length===1?'':'s'} · ${all.length} readings${avg!=null?` · class average ${avg}`:''}. Click a student to read their reflections and comment.</p>
+  ${banner}${classBar}
+  <div class="row" style="margin:0 0 18px"><button class="btn ghost" id="demo">${demo?'Back to my class':'Preview with a demo class'}</button>${demo?'':'<button class="btn ghost" id="refresh">Refresh</button>'}${tmsg?`<span class="note">${esc(tmsg)}</span>`:''}</div>
+  <div class="cols3"><div class="stat"><small>Active in the last 7 days</small><div class="big">${week}/${list.length}</div><small>students</small></div>
+   <div class="stat"><small>Need support</small><div class="big">${need}</div><small>last two scores under 60</small></div>
+   <div class="stat"><small>Class average</small><div class="big">${avg??'—'}</div><small>reading score, all sessions</small></div></div>
+  <div class="card" style="margin-top:24px"><h3>Roster</h3><p class="note">Support level fades from Modelled to Independent as a student sets goals, uses strategies and judges their own understanding well.</p>${rosterHtml}</div>
+  <div class="card" style="margin-top:24px"><h3>Strategy use by student</h3><p class="note">Times each strategy was chosen and the average score with it. Gaps show strategies a student has not tried.</p>${heat}</div>
+  <div class="grid2" style="margin-top:24px"><div class="card">${reader}</div>
+   <div class="card"><h3>Assign a reading</h3><p class="note">Students in this class see it at the top of Practice, where choosing it sets the level, topic, goal and strategy.</p>
+    <form id="asgF"><label class="f" for="aT">Topic</label><input type="text" id="aT" maxlength="80" placeholder="e.g. 春节 or ordering food" required>
+    <label class="f" for="aB">Level</label><select id="aB">${BANDS.map(b=>`<option value="${b.id}">${esc(b.hsk.split(' ·')[0])}</option>`).join('')}</select>
+    <label class="f" for="aG">Goal (optional)</label><select id="aG"><option value="">Student chooses</option>${GOALS.map(g=>`<option value="${g.id}">${esc(g.t)}</option>`).join('')}</select>
+    <label class="f" for="aS">Strategy to practise (optional)</label><select id="aS"><option value="">Student chooses</option>${STRATS.map(s=>`<option value="${s.id}">${esc(s.n)}</option>`).join('')}</select>
+    <label class="f" for="aD">Due (optional)</label><input type="date" id="aD" style="width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px;min-height:44px">
+    <label class="f" for="aN">Note to students (optional)</label><textarea id="aN" maxlength="300" placeholder="e.g. Try reading once without tapping."></textarea>
+    <div class="row"><button class="btn seal-b" type="submit"${demo?' disabled':''}>Add assignment</button>${demo?'<span class="note">Leave the demo class to add assignments.</span>':''}</div></form>
+    <h3 style="margin-top:24px">Current assignments</h3>${asgList}</div></div>
+  <div class="card" style="margin-top:24px"><h3>Export for research</h3><p class="note">One row per reading, with students shown as codes (S01, S02…) instead of names. Codes follow the current roster, so keep the file you export.</p>
+   <label class="row" style="margin-top:8px;gap:8px"><input type="checkbox" id="xT" style="width:20px;height:20px"> Include reflections and plans (free text may name people)</label>
+   <div class="row"><button class="btn ghost" id="xB"${list.length?'':' disabled'}>Make CSV</button><button class="btn ghost hide" id="xC">Copy CSV</button><span class="note" id="xM"></span></div>
+   <textarea id="xO" class="hide" readonly style="min-height:160px;font:13px/1.4 ui-monospace,monospace;margin-top:12px"></textarea></div>
+  </section>`;
+  const qq=s=>app.querySelector(s);
+  qq('#demo').onclick=()=>{demo=!demo;pick=null;tmsg='';render();if(!demo)refreshFor('teacher')};
+  const rf=qq('#refresh');if(rf)rf.onclick=async()=>{rf.disabled=true;rf.textContent='Refreshing…';tmsg='';await loadClass();await loadAsg();render()};
+  const cs=qq('#clsSel');if(cs)cs.onchange=async()=>{classId=cs.value;pick=null;tmsg='';classLoaded=false;render();await loadClass();render()};
+  bindNewClass();
+  const pw=qq('#pwStu');if(pw)pw.onclick=()=>{qq('#pwBox').classList.toggle('hide');const i=qq('#pwN');if(i)i.focus()};
+  const pwB=qq('#pwB');if(pwB)pwB.onclick=async()=>{const v=qq('#pwN').value;if(v.length<8||v.length>72){tmsg='Use 8 to 72 characters for the new password.';render();return}
+    pwB.disabled=true;pwB.textContent='Saving…';
+    try{await coach({mode:'reset_password',student_id:pick,password:v});tmsg='Password changed. Give it to the student in person.'}catch(e){tmsg=e.message||'The password wasn’t changed. Try again.'}
+    render()};
+  const rm=qq('#rmStu');if(rm)rm.onclick=async()=>{if(!rm.dataset.c){rm.dataset.c='1';rm.textContent='Tap again to remove';return}
+    const id=pick;rm.disabled=true;const {error}=await sb.rpc('remove_from_class',{s:id});
+    if(error)tmsg='The student wasn’t removed. Try again.';else{roster=roster.filter(x=>x.id!==id);pick=null;tmsg='Student removed from the class. Their account and work are kept.'}
+    render()};
+  app.querySelectorAll('tr.pick').forEach(tr=>{const go=()=>{pick=tr.dataset.p;tmsg='';render();const r=app.querySelector('.grid2');if(r)r.scrollIntoView({block:'start'})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  app.querySelectorAll('textarea[data-k]').forEach(t=>t.oninput=()=>{drafts[t.dataset.k]=t.value});
+  app.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{
+    const date=b.dataset.save,k=pick+'|'+date,t=[...app.querySelectorAll('textarea[data-k]')].find(x=>x.dataset.k===k),text=(t?t.value:'').trim().slice(0,600);
+    if(demo){const items=Object.assign({},classCom()[pick]||{});if(text)items[date]={text,at:new Date().toISOString()};else delete items[date];demoComments[pick]=items;delete drafts[k];tmsg='Demo comment kept until you reload.';render();return}
+    b.disabled=true;b.textContent='Saving…';const sid=pick,at=new Date().toISOString();
+    try{
+      if(text){const {error}=await sb.from('comments').upsert({student_id:sid,session_date:date,body:text,author_id:me.id,created_at:at},{onConflict:'student_id,session_date'});if(error)throw error;(classComments[sid]=classComments[sid]||{})[date]={text,at}}
+      else{const {error}=await sb.from('comments').delete().eq('student_id',sid).eq('session_date',date);if(error)throw error;if(classComments[sid])delete classComments[sid][date]}
+      delete drafts[k];tmsg=text?'Comment saved.':'Comment removed.'}
+    catch(e){tmsg='The comment wasn’t saved. Try again.'}
+    render()});
+  qq('#asgF').onsubmit=async e=>{e.preventDefault();if(demo||!classId)return;
+    const title=qq('#aT').value.trim();if(!title)return;
+    const row={class_id:classId,title:title.slice(0,80),topic:title.slice(0,80),band:+qq('#aB').value,goal:qq('#aG').value,strategy:qq('#aS').value,due:qq('#aD').value||null,note:qq('#aN').value.trim().slice(0,300)};
+    const {data,error}=await sb.from('assignments').insert(row).select().single();
+    if(error)tmsg='The assignment wasn’t saved. Try again.';else{assignments.push(cleanAsg(data));sortAsg();tmsg='Assignment added.'}
+    render()};
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(demo)return;if(!b.dataset.c){b.dataset.c='1';b.textContent='Tap again to remove';return}
+    const {error}=await sb.from('assignments').delete().eq('id',b.dataset.del);
+    if(error)tmsg='It wasn’t removed. Try again.';else{assignments=assignments.filter(a=>a.id!==b.dataset.del);tmsg='Assignment removed.'}
+    render()});
+  qq('#xB').onclick=()=>{
+    const inc=qq('#xT').checked;
+    const cols=['student','date','level','title','topic','source','goal','strategy','confidence_1_5','interest_1_5','score','mcq','summary_0_4','gloss_rate','read_seconds','goal_met_self','goal_met_evidence','attribution','support_level','assignment','tutor_questions'].concat(inc?['reflection','plan']:[]);
+    const cv=v=>{v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    const rows=list.flatMap(r=>r.history.map(h=>[codes[r.id],h.date,h.band,h.title,h.topic,h.source,h.goal||'own',h.strategy,h.conf,h.interest,h.score,h.mcq,h.summary,h.glossRate,h.readSec,h.selfGoal,h.autoGoal==null?'':h.autoGoal?'yes':'no',h.attr,h.scaf,h.asg,h.tutor].concat(inc?[h.reflection,h.plan]:[])));
+    const out=[cols].concat(rows).map(r=>r.map(cv).join(',')).join('\n');
+    const o=qq('#xO');o.value=out;o.classList.remove('hide');qq('#xC').classList.remove('hide');qq('#xM').textContent=`${rows.length} rows from ${list.length} students.`};
+  qq('#xC').onclick=()=>{navigator.clipboard.writeText(qq('#xO').value).then(()=>{qq('#xM').textContent='Copied. Paste it into a spreadsheet.'},()=>{qq('#xM').textContent='Copy is not available here. Select the text and copy it.'})};
+}
+
+render();
+initAuth();
+}
+</script>
+</body>
+</html>
