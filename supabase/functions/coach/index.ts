@@ -95,9 +95,21 @@ async function ask(opts: {
   try {
     res = await claude.beta.messages.create(params);
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) throw new Fail(429, "busy", "Claude is busy. Try again in a minute.");
-    if (e instanceof Anthropic.AuthenticationError) throw new Fail(500, "key", "The Claude key on the server isn't working.");
-    if (e instanceof Anthropic.APIError) throw new Fail(502, "claude", `Claude error ${e.status}`);
+    if (e instanceof Anthropic.APIError) {
+      // log what Anthropic said (never the key) so the cause shows in the function's logs
+      // deno-lint-ignore no-explicit-any
+      const d = (e as any).error?.error || {};
+      const msg = String(d.message || e.message || "").slice(0, 300);
+      // deno-lint-ignore no-explicit-any
+      console.error("claude_api_error", JSON.stringify({ status: e.status, type: d.type || null, message: msg, request_id: (e as any).requestID || null }));
+      if (e instanceof Anthropic.RateLimitError) throw new Fail(429, "busy", "Claude is busy. Try again in a minute.");
+      if (e instanceof Anthropic.AuthenticationError) throw new Fail(500, "key", "Anthropic rejected the Claude API key on the server. The site owner needs to check it.");
+      if (e instanceof Anthropic.PermissionDeniedError) throw new Fail(500, "permission", "The Claude API key on the server isn't allowed to do this. The site owner needs to check it.");
+      if (/credit balance/i.test(msg)) throw new Fail(402, "credit", "The Claude account behind this site is out of credit. The site owner needs to add some.");
+      if (e instanceof Anthropic.NotFoundError) throw new Fail(500, "model", "The Claude model set on the server isn't available.");
+      throw new Fail(502, "claude", `Claude error ${e.status}`);
+    }
+    console.error("claude_call_failed", String((e as Error)?.message || e).slice(0, 300));
     throw e;
   }
   if (res.stop_reason === "refusal") throw new Fail(422, "refused", "Claude couldn't help with that one.");
@@ -340,6 +352,18 @@ async function resetPassword(uid: string, body: Record<string, unknown>) {
   return { ok: true };
 }
 
+// ---------- daily limit refund ----------
+const NOT_CHARGED = new Set(["key", "permission", "credit", "model", "busy", "claude"]);
+async function refund(uid: string, k: string) {
+  try {
+    const { data } = await admin.from("usage").select("day, count").eq("user_id", uid).eq("kind", k)
+      .order("day", { ascending: false }).limit(1).maybeSingle();
+    if (data && data.count > 0) {
+      await admin.from("usage").update({ count: data.count - 1 }).eq("user_id", uid).eq("kind", k).eq("day", data.day);
+    }
+  } catch (_e) { /* the count stays; not worth failing the request over */ }
+}
+
 // ---------- entry ----------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -363,12 +387,22 @@ Deno.serve(async (req) => {
     const { data: ok, error: le } = await admin.rpc("bump_usage", { uid, k: mode, cap: LIMITS[mode] * (teacher ? 3 : 1) });
     if (le) throw new Fail(500, "db", "Couldn't check today's limit.");
     if (!ok) throw new Fail(429, "limit", "You've reached today's limit for this. It resets tomorrow.");
-    const out = mode === "generate"
-      ? await generate(uid, body, await classSettings(uid, prof?.class_id || null, teacher))
-      : await tutor(uid, body);
+    let out;
+    try {
+      out = mode === "generate"
+        ? await generate(uid, body, await classSettings(uid, prof?.class_id || null, teacher))
+        : await tutor(uid, body);
+    } catch (e) {
+      // an attempt Claude never answered costs nothing, so it doesn't use up today's limit
+      if (e instanceof Fail && NOT_CHARGED.has(e.code)) await refund(uid, mode);
+      throw e;
+    }
     return json(out);
   } catch (e) {
-    if (e instanceof Fail) return json({ error: e.code, message: e.message }, e.status);
+    if (e instanceof Fail) {
+      if (e.status >= 500 || e.code === "credit") console.warn("coach_fail", e.code, e.status);
+      return json({ error: e.code, message: e.message }, e.status);
+    }
     console.error(e);
     return json({ error: "server", message: "Something went wrong on the server." }, 500);
   }
