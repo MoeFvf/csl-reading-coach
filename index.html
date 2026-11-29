@@ -220,13 +220,13 @@ const LEVELS=[
  {id:3,major:'N',code:'NH',en:'Novice High',zh:'初级高',len:'60-120',
   den:'You understand short, simple sentences about everyday needs when the context is familiar.',
   dzh:'在熟悉的情境中，能看懂关于日常生活的简单短句。',ex:'今天星期六，我和朋友去公园。公园里人很多，我们在那儿喝咖啡。'},
- {id:4,major:'I',code:'IL',en:'Intermediate Low',zh:'中级低',len:'120-180',
+ {id:4,major:'I',code:'IL',en:'Intermediate Low',zh:'中级低',len:'300-400',
   den:'You understand simple connected sentences about familiar personal and campus topics.',
   dzh:'能看懂与个人生活、校园有关的简单连贯句子。',ex:'我每天早上七点起床，先去跑步，然后在食堂吃早饭。我觉得早上的空气很好。'},
- {id:5,major:'I',code:'IM',en:'Intermediate Mid',zh:'中级中',len:'180-260',
+ {id:5,major:'I',code:'IM',en:'Intermediate Mid',zh:'中级中',len:'300-400',
   den:'You understand short descriptions and stories on familiar topics, with common connecting words.',
   dzh:'能看懂熟悉话题的短描述和短叙述，包括常用连接词。',ex:'上个周末我本来想在宿舍休息，可是朋友请我去看电影。虽然有点累，但是那部电影很有意思。'},
- {id:6,major:'I',code:'IH',en:'Intermediate High',zh:'中级高',len:'260-400',
+ {id:6,major:'I',code:'IH',en:'Intermediate High',zh:'中级高',len:'300-400',
   den:'You follow connected texts across paragraphs on familiar topics, with more description and narration.',
   dzh:'能读懂熟悉话题中跨段落的连贯文字，描述和叙述更多。',ex:'搬到新城市以后，我最先熟悉的不是学校，而是楼下那家小面馆。老板记得每个客人的口味。'},
  {id:7,major:'A',code:'AL',en:'Advanced Low',zh:'高级低',len:'400-600',
@@ -315,7 +315,7 @@ const ERRS=[['I didn’t know a key word','我不认识一个关键词'],['I did
 const REFLQ=[['Did you achieve your reading goal today?','今天你达到阅读目标了吗？'],['Which strategy helped you most? Why?','哪个策略对你帮助最大？为什么？'],
  ['What was the most difficult part?','最难的部分是什么？'],['What would you try next time you meet a similar difficulty?','下次遇到类似困难，你会试试什么？']];
 
-const DEFAULTS={qlang:'en',qmin:8,qmax:10,weekMin:2,totalMin:16,weeks:8,start:'',lengths:{}};
+const DEFAULTS={qlang:'zh',qmin:8,qmax:10,weekMin:2,totalMin:16,weeks:8,start:'',lengths:{}};
 
 /* ---------- built-in sample texts (used when Claude can't write one) ----------
    Paragraph codes: "# " heading, "^ " line without indent, "- " list item. Words are separated by spaces
@@ -630,7 +630,7 @@ function renderMaterial(){
 }
 // turn a text (sample or generated) into this session's text and questions
 function useText(T,source,note){
-  const qlang=T.qlang||settings().qlang;
+  const qlang='zh'; // reading questions are always in Chinese
   const pick=v=>v&&typeof v==='object'&&!Array.isArray(v)?(qlang==='zh'?v.zh:v.en):v;
   const tfo=qlang==='zh'?['对','错']:['True','False'];
   S.T={id:T.id,source,level:T.level,genre:T.genre||S.genre,topic:T.topic||S.topic,title:T.title,paras:T.paras,visual:T.visual||'',qnote:T.qnote||'',qlang,note:note||''};
@@ -1181,7 +1181,7 @@ function makeDemo(){
       const plan=[pickR(PLAN),pickR(PLAN)].filter((v,i,a)=>a.indexOf(v)===i);
       const interrupted=si===1&&w===2&&k===0;const rd=600+Math.floor(rnd()*500),qs=400+Math.floor(rnd()*400);
       const status=si===3&&w===4&&k===1?'reading':'complete';
-      out.push({id:'demo-'+si+'-'+w+'-'+k,user_id:'demo'+si,status,level:lv,started_at:t.toISOString(),updated_at:t.toISOString(),data:{v:2,demo:true,level:lv,levelCode:lvl(lv).code,textLevel:smp.level,genre:smp.genre,topic:smp.topic,title:smp.title,source:'sample',chars:charCount(smp),qlang:'en',paras:smp.paras,
+      out.push({id:'demo-'+si+'-'+w+'-'+k,user_id:'demo'+si,status,level:lv,started_at:t.toISOString(),updated_at:t.toISOString(),data:{v:2,demo:true,level:lv,levelCode:lvl(lv).code,textLevel:smp.level,genre:smp.genre,topic:smp.topic,title:smp.title,source:'sample',chars:charCount(smp),qlang:'zh',paras:smp.paras,
         q,ans:status==='complete'?ans:[],goals:{time:pickR([20,25,30]),acc:pickR([60,70,80]),words:pickR([3,5]),plan,challenges:[],written:''},newWords:['报名','破了'].slice(0,1+Math.floor(rnd()*2)),
         timer:{start:t.toISOString(),readSec:rd,qSec:status==='complete'?qs:0,total:status==='complete'?rd+qs:null,pauses:rnd()<.3?[{stage:'read',at:t.toISOString(),sec:120}]:[],status:interrupted?'interrupted':'ok',submit:status==='complete'?t.toISOString():null},
         hearts:plan.map(s=>({s,at:t.toISOString()})),helps:[],chatTurns:Math.floor(rnd()*6),chatSaved:true,chat:[{role:'user',content:'这个句子很长，我应该怎么分开读？',stage:'reading',sample:true},{role:'assistant',content:'Look for a comma or a connector like 因为 or 所以 and split the sentence there. Which part do you understand already?',stage:'reading',sample:true}],
@@ -1273,8 +1273,7 @@ function settingsView(){
   const s=classCfg();
   return `<section class="card"><h3>${L('Class settings','班级设置')}</h3>
    <p class="note">${L('These apply to new texts and to progress counts for students in this class. Earlier sessions keep what was used then.','这些设置用于本班新生成的文章和进度统计。以前的记录保留当时的设置。')}</p>
-   <label class="f">${L('Language of questions and answer choices','题目和选项的语言')}</label>
-   <div class="chips"><button class="chip" data-ql="en" aria-pressed="${s.qlang==='en'}">${L('English (default)','英文（默认）')}</button><button class="chip" data-ql="zh" aria-pressed="${s.qlang==='zh'}">${L('Chinese','中文')}</button></div>
+   <p class="note">${L('Questions and answer choices are always in Chinese.','题目和选项都用中文。')}</p>
    <div class="fgrid">
     <label>${L('Fewest questions','最少题数')}<input type="number" id="qmin" min="1" max="15" value="${s.qmin}"></label>
     <label>${L('Most questions','最多题数')}<input type="number" id="qmax" min="1" max="15" value="${s.qmax}"></label>
@@ -1367,8 +1366,7 @@ function bindTeacher(list,cfg){
   app.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>{try{doExport(b.dataset.exp);g('#eM').textContent=L('Your file is downloading.','文件正在下载。')}catch(e){g('#eM').textContent=L('The export didn’t work. Try again.','导出失败，请再试一次。')}});
   bindNewClass();
   // settings
-  let ql=classCfg().qlang;
-  app.querySelectorAll('[data-ql]').forEach(b=>b.onclick=()=>{ql=b.dataset.ql;app.querySelectorAll('[data-ql]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  const ql='zh';
   const ss=g('#saveS');if(ss)ss.onclick=async()=>{
     const n=(id,a,b,d)=>clamp(Math.round(N(g(id).value))||d,a,b);
     const lengths={};app.querySelectorAll('[data-len]').forEach(i=>{const v=i.value.trim();if(/^\d{1,4}(\s*[-–]\s*\d{1,4})?$/.test(v))lengths[i.dataset.len]=v.replace(/\s*[–-]\s*/,'-')});

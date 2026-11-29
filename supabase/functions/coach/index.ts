@@ -36,9 +36,9 @@ const LEVELS: Record<number, { code: string; en: string; len: string; text: stri
   1: { code: "NL", en: "Novice Low", len: "20-50", text: "isolated familiar words and very short lists or labels (numbers, names, prices, signs); almost no sentences" },
   2: { code: "NM", en: "Novice Mid", len: "40-80", text: "short lists and highly predictable phrases and very short sentences on very familiar topics" },
   3: { code: "NH", en: "Novice High", len: "60-120", text: "short simple sentences about everyday needs with strong context; mostly high-frequency words; few connectors" },
-  4: { code: "IL", en: "Intermediate Low", len: "120-180", text: "simple connected sentences on familiar personal and campus topics; high-frequency vocabulary; basic connectors such as 和、可是、因为、所以、然后" },
-  5: { code: "IM", en: "Intermediate Mid", len: "180-260", text: "short descriptions or narratives on familiar topics in a few paragraphs; common connectors such as 虽然…但是、本来、后来、除了…以外; a few new words inferable from context" },
-  6: { code: "IH", en: "Intermediate High", len: "260-400", text: "connected paragraphs with more description and narration across time; varied connectors; some less common words supported by context" },
+  4: { code: "IL", en: "Intermediate Low", len: "300-400", text: "connected sentences in several short paragraphs on personal, campus and everyday social topics; mostly high-frequency vocabulary plus some less common words that the context explains; connectors such as 因为…所以、虽然…但是、然后、后来、不但…而且; some complex sentences. Make it a little more challenging than a typical textbook text at this level" },
+  5: { code: "IM", en: "Intermediate Mid", len: "300-400", text: "descriptions or narratives in several paragraphs on familiar and some less familiar topics; varied connectors such as 虽然…但是、本来、后来、除了…以外、只要…就、一边…一边; several new words inferable from context; some longer sentences with modifiers. Make it a little more challenging than a typical textbook text at this level" },
+  6: { code: "IH", en: "Intermediate High", len: "300-400", text: "connected paragraphs with description, narration across time and some comparison or opinion; varied connectors and complex sentences; less common words and a few set phrases (成语 or 俗语) supported by context. Make it a little more challenging than a typical textbook text at this level" },
   7: { code: "AL", en: "Advanced Low", len: "400-600", text: "connected texts on everyday, social and cultural topics with a clear order of events and paragraph-level organization" },
   8: { code: "AM", en: "Advanced Mid", len: "500-800", text: "factual texts with some viewpoints; clear relationships between paragraphs; wider vocabulary" },
   9: { code: "AH", en: "Advanced High", len: "600-900", text: "longer texts with layered information that support inferences across the whole text" },
@@ -59,7 +59,7 @@ const PLAN: Record<string, string> = {
   COG8: "Guess a word's meaning from context", COG3: "Use character-component or word-formation clues", COG2: "Find a topic sentence",
   COG5: "Notice connectors and logical relationships", MET5: "Adjust reading speed when needed",
 };
-const DEFAULTS = { qlang: "en", qmin: 8, qmax: 10, lengths: {} as Record<string, string> };
+const DEFAULTS = { qlang: "zh", qmin: 8, qmax: 10, lengths: {} as Record<string, string> };
 
 // deno-lint-ignore no-control-regex
 const str = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
@@ -117,7 +117,8 @@ async function classSettings(uid: string, classId: string | null, teacher: boole
   // deno-lint-ignore no-explicit-any
   const s: any = Object.assign({}, DEFAULTS, row?.settings || {});
   const qmin = clampInt(s.qmin, 1, 15, 8), qmax = clampInt(s.qmax, 1, 15, 10);
-  return { qlang: s.qlang === "zh" ? "zh" : "en", qmin: Math.min(qmin, qmax), qmax: Math.max(qmin, qmax), lengths: (s.lengths || {}) as Record<string, string> };
+  // reading questions are always in Chinese
+  return { qlang: "zh", qmin: Math.min(qmin, qmax), qmax: Math.max(qmin, qmax), lengths: (s.lengths || {}) as Record<string, string> };
 }
 
 // ---------- generate a leveled text with questions ----------
@@ -195,7 +196,7 @@ FORMAT of paras: one string per paragraph or line. Separate EVERY word and every
 
 QUESTIONS: write ${cfg.qmin}-${cfg.qmax} reading-comprehension questions. Quality comes first: if the text is too short to support ${cfg.qmin} good questions, write fewer and explain why in one short English sentence in \`qnote\` (otherwise leave it empty).
 - type "mc" (four options in o, exactly one correct) or "tf" (true/false statement; o must be an empty array; a is 0 for true, 1 for false). Mostly mc; at most 3 tf.
-- Write q and o in ${qzh ? "simple Simplified Chinese" : "English"}${qzh ? "" : " (Chinese words from the text may be quoted inside the English)"}.
+- Write q and o in ${qzh ? "clear Simplified Chinese suited to the learner's level (simpler wording than the text itself)" : "English"}${qzh ? "" : " (Chinese words from the text may be quoted inside the English)"}.
 - dim is the reading dimension: A ${DIMS.A}, B ${DIMS.B}, C ${DIMS.C}, D ${DIMS.D}, E ${DIMS.E}, F ${DIMS.F}, G ${DIMS.G}. Cover several dimensions; include at least one E (main idea) and, for longer texts, at least one F (inference).
 - level is the question's difficulty from 1 (find stated information) to 4 (inference or purpose across the text). Order the questions from easier to harder.
 - a is the 0-based index of the correct option; vary its position.
