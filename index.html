@@ -55,7 +55,7 @@ textarea{min-height:80px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;min-height:42px}
 .chip.sm{min-height:36px;padding:5px 11px;font-size:14px}
-.chip[aria-pressed=true],.chip[aria-selected=true]{border-color:var(--acc);background:var(--accbg);font-weight:500}
+.chip[aria-pressed=true],.chip[aria-selected=true],.chip[aria-checked=true]{border-color:var(--acc);background:var(--accbg);font-weight:500}
 .tog{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 11px;min-height:36px;font-size:13px}
 .tog[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg{display:inline-flex;gap:4px}
@@ -192,6 +192,13 @@ tr.pick{cursor:pointer}tr.pick:hover td,tr.pick:focus td{background:var(--accbg)
 @media(prefers-reduced-motion:no-preference){.fade{animation:f .25s ease-out}@keyframes f{from{opacity:0;transform:translateY(6px)}}}
 @media print{header,.rail,.panes,.coachcard,.row{display:none!important}}
 .banner.ok{background:var(--okbg)}
+
+.chip[aria-checked=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.chip[aria-checked=true]::before{content:"✓ "}
+.chip:active{transform:scale(.97)}
+.heart span{flex:1;font-weight:500}
+.copybar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+.text{-webkit-user-select:text;user-select:text}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
@@ -421,8 +428,9 @@ const textPlain=T=>T.paras.map(plain).join('\n');
 const charCount=T=>T.paras.map(plain).join('').replace(/[\s\p{P}\p{S}A-Za-z0-9]/gu,'').length;
 const fmtDate=iso=>{const t=Date.parse(iso);return Number.isFinite(t)?new Date(t).toLocaleDateString(ui.lang==='zh'?'zh-CN':undefined,{month:'short',day:'numeric'}):''};
 const fmtDT=iso=>{const t=Date.parse(iso);return Number.isFinite(t)?new Date(t).toLocaleString(ui.lang==='zh'?'zh-CN':undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''};
-const mins=sec=>sec==null?'–':sec<60?L(Math.round(sec)+' s',Math.round(sec)+' 秒'):L(Math.round(sec/60)+' min',Math.round(sec/60)+' 分钟');
-const clock=sec=>{sec=Math.max(0,Math.floor(sec||0));const m=Math.floor(sec/60),s=sec%60;return m+':'+String(s).padStart(2,'0')};
+// stopwatch format: minutes:seconds only (MM:SS), also for totals
+const clock=sec=>{sec=Math.max(0,Math.floor(sec||0));const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')};
+const mins=sec=>sec==null?'–':clock(sec);
 const pct=v=>v==null?'–':Math.round(v)+'%';
 function saveUi(){lsSet(KEY+':ui',{lang:ui.lang,chatLang:ui.chatLang})}
 
@@ -739,10 +747,25 @@ async function setConsent(v,msg){
 
 /* ---- step 4: reading, with the coach on the right ---- */
 let mobilePane='text';
+/* copy mode: the text becomes plain, selectable characters instead of tap-to-mark words */
+let copyMode=false,lastSel='';
+document.addEventListener('selectionchange',()=>{const sel=getSelection();if(!sel||!sel.rangeCount)return;const n=sel.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);if(el&&el.closest&&el.closest('.text'))lastSel=String(sel).trim()});
+function copyBar(){
+  return `<div class="copybar"><button class="chip sm" id="cpm" aria-pressed="${copyMode}">${copyMode?L('Back to marking words','回到标词'):L('Select characters to copy','选择汉字复制')}</button>${copyMode?`<button class="btn ghost sm" id="cpy">${L('Copy selected','复制所选')}</button><span class="note" id="cpyM" role="status">${L('Drag across (or long-press) the characters you want, then copy.','拖动（或长按）选中想要的汉字，然后复制。')}</span>`:''}</div>`;
+}
+function bindCopy(){
+  const t=app.querySelector('#cpm');if(t)t.onclick=()=>{copyMode=!copyMode;lastSel='';render()};
+  const c=app.querySelector('#cpy');if(!c)return;
+  c.onmousedown=e=>e.preventDefault();// keep the selection when the button is clicked
+  c.onclick=async()=>{const m=app.querySelector('#cpyM'),txt=(String(getSelection()||'').trim()||lastSel).slice(0,2000);
+    if(!txt){m.textContent=L('Select some characters first.','请先选中一些汉字。');return}
+    try{await navigator.clipboard.writeText(txt);m.textContent=L('Copied: ','已复制：')+txt.slice(0,30)+(txt.length>30?'…':'')}
+    catch(e){m.textContent=L('Press Ctrl+C (or ⌘C) to copy.','请按 Ctrl+C（或 ⌘C）复制。')}};
+}
 function topBar(stageName){
   const T=S.T,paused=!S.timer.run,l=lvl(S.level);
   return `<div class="topbar"><div><h2 class="hz">${esc(T.title)}</h2><p class="note">${esc(L(l.en,l.zh))} · ${esc(L(genre(T.genre).en,genre(T.genre).zh))} · ${esc(T.topic)}${T.source==='sample'?' · '+L('sample text','示例文章'):''}</p></div>
-   <div class="tb"><span class="stage">${stageName}</span><span class="clock" aria-label="${L('Time','时间')}"><span id="clock">${clock(tTotal())}</span></span>
+   <div class="tb"><span class="stage">${stageName}</span><span class="clock" title="${L('Stopwatch','秒表')}" aria-label="${L('Stopwatch (minutes:seconds)','秒表（分:秒）')}">⏱ <span id="clock">${clock(tTotal())}</span></span>
    <button class="btn ghost sm" id="pz">${paused?L('Resume','继续'):L('Pause','暂停')}</button>${S.timer.status==='interrupted'?`<span class="flag" title="${L('Time after the page closed isn’t counted','页面关闭后的时间不计入')}">${L('Timer interrupted','计时中断')}</span>`:''}</div></div>`;
 }
 function pausedCard(){return `<section class="card paused"><h3>${L('Paused','已暂停')}</h3><p class="note">${L('The text is hidden while the timer is paused, so your time stays accurate.','暂停时文章会隐藏，这样时间记录更准确。')}</p><button class="btn primary" id="pz2">${L('Resume','继续')}</button></section>`}
@@ -755,22 +778,22 @@ function renderReadStage(){
   app.innerHTML=`${rail()}${topBar(L('Reading','阅读中'))}
    <div class="panes" role="tablist"><button class="chip" data-pane="text" aria-selected="${mobilePane==='text'}">${L('Text','文章')}</button><button class="chip" data-pane="coach" aria-selected="${mobilePane==='coach'}">${L('Coach','助手')}</button></div>
    <div class="readgrid pane-${mobilePane}">
-    <section class="card textcard">${paused?pausedCard():`<div class="toolbar"><span class="note">${L('Tap a word once to mark it as a key word, twice for a new word, three times to clear.','点一次标为关键词，点两次标为新词，点三次取消。')}</span>
-      <span class="legend"><i class="kwl"></i>${L('key words','关键词')} <b id="kwN">${keyCount()}</b><i class="nwl"></i>${L('new words','新词')} <b id="nwN">${newCount()}</b>/${S.goals.words}</span></div>${textHTML(S.T)}`}
+    <section class="card textcard">${paused?pausedCard():`${copyBar()}<div class="toolbar"><span class="note">${copyMode?L('Copy mode: marking is off until you go back.','复制模式：回去之前不能标词。'):L('Tap a word once to mark it as a key word, twice for a new word, three times to clear.','点一次标为关键词，点两次标为新词，点三次取消。')}</span>
+      <span class="legend"><i class="kwl"></i>${L('key words','关键词')} <b id="kwN">${keyCount()}</b><i class="nwl"></i>${L('new words','新词')} <b id="nwN">${newCount()}</b>/${S.goals.words}</span></div>${textHTML(S.T,{static:copyMode})}`}
      <div class="row"><button class="btn primary" id="fin">${L('Finish reading and start questions','完成阅读，开始答题')}</button></div></section>
     <aside class="card coachcard">${planPanel()}${chatPanel()}</aside></div>`;
   bindPause();bindMarks(app,()=>{const a=app.querySelector('#kwN'),b=app.querySelector('#nwN');if(a)a.textContent=keyCount();if(b)b.textContent=newCount()});
   app.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{mobilePane=b.dataset.pane;render()});
   app.querySelector('#fin').onclick=()=>{S.stage='confirm';saveDraft();render();scrollTo(0,0)};
-  bindPlan();bindChat();
+  bindPlan();bindChat();bindCopy();
 }
 function planPanel(){
   const plan=S.goals.plan;
   const cnt=id=>S.hearts.filter(h=>h.s===id).length;
   return `<div class="plan"><h3>${L('My strategy plan','我的策略计划')}</h3>
-   ${plan.length?`<p class="note">${L('Tap ♥ each time you use a strategy.','每用一次策略就点一下 ♥。')}</p><ul class="hearts">${plan.map(id=>`<li><button class="heart" data-h="${id}" aria-label="${esc(L('I used: ','我用了：')+L(...PLAN_NAMES[id]))}">♥ <b>${cnt(id)}</b></button><span>${esc(L(...PLAN_NAMES[id]))}</span></li>`).join('')}</ul>`:`<p class="note">${L('You didn’t plan any strategies. You can still ask the coach for help with one.','你没有计划策略，不过仍然可以请助手帮你用某个策略。')}</p>`}</div>`;
+   ${plan.length?`<p class="note">${L('Tap a strategy each time you use it.','每用一次策略就点一下它。')}</p><ul class="hearts">${plan.map(id=>`<li><button class="heart" data-h="${id}" aria-label="${esc(L('I used: ','我用了：')+L(...PLAN_NAMES[id]))}"><span>${esc(L(...PLAN_NAMES[id]))}</span><b>♥ ${cnt(id)}</b></button></li>`).join('')}</ul>`:`<p class="note">${L('You didn’t plan any strategies. You can still ask the coach for help with one.','你没有计划策略，不过仍然可以请助手帮你用某个策略。')}</p>`}</div>`;
 }
-function bindPlan(){app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{S.hearts.push({s:b.dataset.h,at:new Date().toISOString(),stage:S.stage});b.querySelector('b').textContent=S.hearts.filter(h=>h.s===b.dataset.h).length;b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),300);saveDraft()})}
+function bindPlan(){app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{S.hearts.push({s:b.dataset.h,at:new Date().toISOString(),stage:S.stage});b.querySelector('b').textContent='♥ '+S.hearts.filter(h=>h.s===b.dataset.h).length;b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),300);saveDraft()})}
 
 /* ---- the coach (chatbot): guided hints, no answers ---- */
 function chatPanel(review){
@@ -840,13 +863,13 @@ function renderQuestions(){
   app.innerHTML=`${rail()}${topBar(L('Questions · coach off','答题中 · 助手关闭'))}
    <div class="panes" role="tablist"><button class="chip" data-pane="text" aria-selected="${mobilePane==='text'}">${L('Text','文章')}</button><button class="chip" data-pane="coach" aria-selected="${mobilePane==='coach'}">${L('Questions','题目')}</button></div>
    <div class="readgrid pane-${mobilePane}">
-    <section class="card textcard">${paused?pausedCard():textHTML(S.T)}</section>
+    <section class="card textcard">${paused?pausedCard():copyBar()+textHTML(S.T,{static:copyMode})}</section>
     <section class="card coachcard qcard">${paused?`<p class="note">${L('Questions are hidden while paused.','暂停时题目也会隐藏。')}</p>`:`
      <h3>${L('Reading questions','阅读理解题')}</h3><p class="note">${L('Answer on your own. The coach is off during this stage.','请独立作答。这个阶段助手关闭。')} <span id="cnt">${L(`${n} of ${S.q.length} answered`,`已答 ${n}/${S.q.length} 题`)}</span></p>
      <form id="qf">${S.q.map((x,i)=>qHTML(x,i)).join('')}</form>
      <div id="warn"></div>
      <div class="row"><button class="btn primary" id="sub">${L('Submit answers','提交答案')}</button></div>`}</section></div>`;
-  bindPause();bindMarks(app);
+  bindPause();bindMarks(app);bindCopy();
   app.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{mobilePane=b.dataset.pane;render()});
   const f=app.querySelector('#qf');if(!f)return;
   f.onchange=e=>{const m=/^q(\d+)$/.exec(e.target.name||'');if(!m)return;S.ans[+m[1]]=+e.target.value;saveDraft();
