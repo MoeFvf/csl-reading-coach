@@ -102,10 +102,10 @@ details.opt summary,details summary{cursor:pointer;min-height:36px;display:list-
 .toolbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;margin-bottom:6px}
 .legend{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--soft)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px}.kwl{background:var(--kw)}.nwl{background:var(--nw)}
-.text{font-family:"Noto Serif SC","Songti SC",serif;font-size:clamp(20px,2.3vw,24px);line-height:2.1;margin:10px 0}
+.text{font-family:var(--tfont,"Noto Serif SC","Songti SC",serif);font-size:calc(clamp(20px,2.3vw,24px)*var(--tscale,1));line-height:2.1;margin:10px 0}
 .text p{margin:0 0 .7em}
 .text p.ln{margin:0 0 .25em}
-.text h3{font-family:inherit;font-size:clamp(23px,2.8vw,28px);text-align:center;margin:6px 0 14px}
+.text h3{font-family:inherit;font-size:calc(clamp(23px,2.8vw,28px)*var(--tscale,1));text-align:center;margin:6px 0 14px}
 .text ul{margin:0 0 .7em;padding-left:1.4em}
 .w{cursor:pointer;border-radius:4px;padding:0 1px;background:none;border:0;font:inherit;line-height:inherit;color:inherit}
 .w:hover{background:var(--accbg)}
@@ -190,7 +190,28 @@ tr.pick{cursor:pointer}tr.pick:hover td,tr.pick:focus td{background:var(--accbg)
 .spark{display:inline-flex;gap:2px;align-items:flex-end;height:24px;vertical-align:middle}.spark i{width:5px;background:var(--acc);border-radius:2px}
 @media(max-width:600px){table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.fade{animation:f .25s ease-out}@keyframes f{from{opacity:0;transform:translateY(6px)}}}
-@media print{header,.rail,.panes,.coachcard,.row{display:none!important}}
+/* reading settings (Aa) */
+.look{position:absolute;right:max(4vw,16px);top:calc(100% + 6px);width:min(330px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:30;color:var(--ink);font-size:14px}
+.look h4{margin:0;font-size:15px}
+.look .lk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 12px}
+.look .lkl{display:block;color:var(--soft);font-size:13px;margin-top:4px}
+.look .lkhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.look .tsv{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.lookprev{font-family:var(--tfont,serif);font-size:calc(20px*var(--tscale,1));line-height:1.6;margin:2px 0 0;padding:8px 10px;background:var(--bg);border-radius:8px}
+#aa{font-weight:600}
+/* coach as a slide-up sheet on phones (reading stage) */
+.sheethd,.fab{display:none}
+@media(max-width:900px){
+ .sheetgrid .coachcard{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;max-height:62vh;max-height:62dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding-top:0;padding-bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(0,0,0,.2);transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+ .sheetgrid.sheet-open .coachcard{transform:none;visibility:visible;transition:transform .25s ease}
+ .sheetgrid.sheet-open .textcard{margin-bottom:62vh;margin-bottom:62dvh}
+ .sheethd{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1;background:var(--paper);padding:10px 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+ .sheethd::before{content:"";position:absolute;left:50%;top:4px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line)}
+ .fab{display:inline-flex;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:19;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+ .sheet-open~.fab{display:none}
+}
+@media(prefers-reduced-motion:reduce){.sheetgrid .coachcard,.sheetgrid.sheet-open .coachcard{transition:none}}
+@media print{header,.rail,.panes,.coachcard,.row,.fab,.look{display:none!important}}
 .banner.ok{background:var(--okbg)}
 
 .chip[aria-checked=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
@@ -207,7 +228,8 @@ tr.pick{cursor:pointer}tr.pick:hover td,tr.pick:focus td{background:var(--accbg)
 <header>
  <div class="brand"><div class="seal" aria-hidden="true">读</div><div><h1>CSL Reading Coach</h1><small>Chinese reading practice</small></div></div>
  <nav aria-label="Sections" class="hide"></nav>
- <div class="acct"><span class="sync hide" id="sync" role="status"></span><span id="who"></span><button class="tog hide" id="lng" type="button">中文</button><button class="tog hide" id="out" type="button">Sign out</button></div>
+ <div class="acct"><span class="sync hide" id="sync" role="status"></span><span id="who"></span><button class="tog hide" id="aa" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look">Aa</button><button class="tog hide" id="lng" type="button">中文</button><button class="tog hide" id="out" type="button">Sign out</button></div>
+ <div class="look hide" id="look" role="dialog" aria-labelledby="lookT"></div>
 </header>
 <main id="app" aria-live="polite"></main>
 <script>
@@ -411,7 +433,7 @@ const KEY='cslrc2';
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
-const ui=Object.assign({lang:null,chatLang:null},lsGet(KEY+':ui',{}));
+const ui=Object.assign({lang:null,chatLang:null,tsize:1,font:'song',theme:'auto'},lsGet(KEY+':ui',{}));
 let tab='home';
 const L=(en,zh)=>ui.lang==='zh'?zh:en;           // interface text in the chosen language
 const LX=o=>o?(ui.lang==='zh'?(o.zh||o.en):(o.en||o.zh)):'';
@@ -432,7 +454,11 @@ const fmtDT=iso=>{const t=Date.parse(iso);return Number.isFinite(t)?new Date(t).
 const clock=sec=>{sec=Math.max(0,Math.floor(sec||0));const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')};
 const mins=sec=>sec==null?'–':clock(sec);
 const pct=v=>v==null?'–':Math.round(v)+'%';
-function saveUi(){lsSet(KEY+':ui',{lang:ui.lang,chatLang:ui.chatLang})}
+function saveUi(){lsSet(KEY+':ui',{lang:ui.lang,chatLang:ui.chatLang,tsize:ui.tsize,font:ui.font,theme:ui.theme})}
+/* reading settings (Aa) */
+const TSCALE=[0.85,1,1.15,1.3,1.5];
+const FONTS={song:'"Noto Serif SC","Songti SC","STSong","SimSun",serif',kai:'"LXGW WenKai Screen","Kaiti SC","STKaiti","KaiTi",serif',hei:'"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif'};
+let lookOpen=false,kaiLoaded=false;
 
 // signed-in user and their data
 let me=null;              // {id,email,name,role,class_id,className,consent,consentAt}
@@ -747,6 +773,11 @@ async function setConsent(v,msg){
 
 /* ---- step 4: reading, with the coach on the right ---- */
 let mobilePane='text';
+/* on phones the coach is a slide-up sheet over the bottom of the text (no re-render, so the chat keeps its state) */
+let sheetOpen=false;
+function setSheet(open){const g=app.querySelector('.sheetgrid');if(!g)return false;sheetOpen=open;g.classList.toggle('sheet-open',open);const o=app.querySelector('#sho');if(o)o.setAttribute('aria-expanded',String(open));return true}
+function openSheet(){if(setSheet(true)){const c=app.querySelector('#coachSheet');if(c)c.focus({preventScroll:true})}}
+function closeSheet(refocus){if(!sheetOpen||!setSheet(false))return;if(refocus){const o=app.querySelector('#sho');if(o&&o.offsetParent)o.focus()}}
 /* copy mode: the text becomes plain, selectable characters instead of tap-to-mark words */
 let copyMode=false,lastSel='';
 document.addEventListener('selectionchange',()=>{const sel=getSelection();if(!sel||!sel.rangeCount)return;const n=sel.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);if(el&&el.closest&&el.closest('.text'))lastSel=String(sel).trim()});
@@ -776,15 +807,15 @@ function bindPause(){
 function renderReadStage(){
   const paused=!S.timer.run;
   app.innerHTML=`${rail()}${topBar(L('Reading','阅读中'))}
-   <div class="panes" role="tablist"><button class="chip" data-pane="text" aria-selected="${mobilePane==='text'}">${L('Text','文章')}</button><button class="chip" data-pane="coach" aria-selected="${mobilePane==='coach'}">${L('Coach','助手')}</button></div>
-   <div class="readgrid pane-${mobilePane}">
+   <div class="readgrid sheetgrid${sheetOpen?' sheet-open':''}">
     <section class="card textcard">${paused?pausedCard():`${copyBar()}<div class="toolbar"><span class="note">${copyMode?L('Copy mode: marking is off until you go back.','复制模式：回去之前不能标词。'):L('Tap a word once to mark it as a key word, twice for a new word, three times to clear.','点一次标为关键词，点两次标为新词，点三次取消。')}</span>
       <span class="legend"><i class="kwl"></i>${L('key words','关键词')} <b id="kwN">${keyCount()}</b><i class="nwl"></i>${L('new words','新词')} <b id="nwN">${newCount()}</b>/${S.goals.words}</span></div>${textHTML(S.T,{static:copyMode})}`}
      <div class="row"><button class="btn primary" id="fin">${L('Finish reading and start questions','完成阅读，开始答题')}</button></div></section>
-    <aside class="card coachcard">${planPanel()}${chatPanel()}</aside></div>`;
+    <aside class="card coachcard" id="coachSheet" tabindex="-1" aria-label="${L('Coach','助手')}"><div class="sheethd"><b>${L('Coach','助手')}</b><button type="button" class="btn ghost sm" id="shx">${L('Close','关闭')}</button></div>${planPanel()}${chatPanel()}</aside>
+    <button type="button" class="btn primary fab" id="sho" aria-controls="coachSheet" aria-expanded="${sheetOpen}">💬 ${L('Coach','助手')}</button></div>`;
   bindPause();bindMarks(app,()=>{const a=app.querySelector('#kwN'),b=app.querySelector('#nwN');if(a)a.textContent=keyCount();if(b)b.textContent=newCount()});
-  app.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{mobilePane=b.dataset.pane;render()});
-  app.querySelector('#fin').onclick=()=>{S.stage='confirm';saveDraft();render();scrollTo(0,0)};
+  app.querySelector('#sho').onclick=openSheet;app.querySelector('#shx').onclick=()=>closeSheet(true);
+  app.querySelector('#fin').onclick=()=>{sheetOpen=false;S.stage='confirm';saveDraft();render();scrollTo(0,0)};
   bindPlan();bindChat();bindCopy();
 }
 function planPanel(){
@@ -1560,6 +1591,8 @@ function navHTML(){
   document.querySelector('nav').innerHTML=NAV.map(n=>`<button data-tab="${n[0]}" aria-current="${tab===n[0]}"${!me||(n[0]==='teacher'&&!isTeacher)?' class="hide"':''}>${L(n[1],n[2])}</button>`).join('');
   document.querySelectorAll('nav [data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
   const t=document.getElementById('lng');if(t){t.textContent=ui.lang==='zh'?'EN':'中文';t.setAttribute('aria-label',ui.lang==='zh'?'Switch to English':'切换到中文');t.classList.toggle('hide',!ui.lang)}
+  const aa=document.getElementById('aa');if(aa){aa.classList.toggle('hide',!ui.lang);aa.title=L('Reading settings','阅读设置');aa.setAttribute('aria-label',L('Reading settings: text size, font, dark mode','阅读设置：字号、字体、深色模式'))}
+  if(lookOpen)lookHTML();
   document.getElementById('out').textContent=L('Sign out','退出');
   document.querySelector('.brand small').textContent=L('Chinese reading practice','中文阅读练习');
   document.documentElement.lang=ui.lang==='zh'?'zh-CN':'en';
@@ -1582,6 +1615,38 @@ function render(){
   return renderHome();
 }
 document.getElementById('lng').onclick=()=>setLang(ui.lang==='zh'?'en':'zh');
+/* ---- reading settings (Aa): text size, font, light/dark ---- */
+function applyLook(){
+  const r=document.documentElement,i=Math.max(0,Math.min(TSCALE.length-1,Number.isInteger(ui.tsize)?ui.tsize:1));
+  ui.tsize=i;if(!FONTS[ui.font])ui.font='song';if(!['auto','light','dark'].includes(ui.theme))ui.theme='auto';
+  r.style.setProperty('--tscale',String(TSCALE[i]));r.style.setProperty('--tfont',FONTS[ui.font]);
+  r.style.colorScheme=ui.theme==='auto'?'':ui.theme;
+  if(ui.font==='kai'&&!kaiLoaded){kaiLoaded=true;const l=document.createElement('link');l.rel='stylesheet';l.crossOrigin='anonymous';
+    l.integrity='sha384-zVk47FE01+lQry1tQC1MrUmxLb9d5My3Jd2tE3U+gSvXHaXXuv4oh9MmQWMAcxlK';
+    l.href='https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/lxgwwenkaigbscreen.css';document.head.appendChild(l)}
+}
+function lookHTML(){
+  const box=document.getElementById('look'),i=ui.tsize;
+  const opt=(k,v,label,style)=>`<button type="button" class="chip sm" role="radio" data-${k}="${v}" aria-checked="${ui[k==='lf'?'font':'theme']===v}"${style?` style="font-family:${style.replace(/"/g,'&quot;')}"`:''}>${label}</button>`;
+  box.innerHTML=`<div class="lkhd"><h4 id="lookT">${L('Reading settings','阅读设置')}</h4><button type="button" class="btn ghost sm" id="lkx">${L('Close','关闭')}</button></div>
+   <span class="lkl">${L('Text size','字号')}</span><div class="lk"><button type="button" class="chip sm" id="tsm" aria-label="${L('Smaller text','缩小字号')}"${i===0?' disabled':''}>A−</button><span class="tsv" id="tsv">${Math.round(TSCALE[i]*100)}%</span><button type="button" class="chip sm" id="tsp" aria-label="${L('Larger text','放大字号')}"${i===TSCALE.length-1?' disabled':''}>A+</button></div>
+   <span class="lkl">${L('Font','字体')}</span><div class="lk" role="radiogroup" aria-label="${L('Font','字体')}">${opt('lf','song',L('Song 宋体','宋体'),FONTS.song)}${opt('lf','kai',L('Kai 楷体','楷体'),FONTS.kai)}${opt('lf','hei',L('Hei 黑体','黑体'),FONTS.hei)}</div>
+   <span class="lkl">${L('Theme','外观')}</span><div class="lk" role="radiogroup" aria-label="${L('Theme','外观')}">${opt('lt','auto',L('Auto','自动'))}${opt('lt','light',L('Light','浅色'))}${opt('lt','dark',L('Dark','深色'))}</div>
+   <p class="lookprev" lang="zh-CN">我们一起读中文，慢慢读，读懂每一句。</p>`;
+  const set=(f,sel)=>{f();applyLook();saveUi();lookHTML();const b=box.querySelector(sel);if(b&&!b.disabled)b.focus();else{const o=box.querySelector('.tsv');if(o)o.parentElement.querySelector('button:not([disabled])').focus()}};
+  box.querySelector('#lkx').onclick=()=>closeLook(true);
+  box.querySelector('#tsm').onclick=()=>set(()=>{ui.tsize=Math.max(0,ui.tsize-1)},'#tsm');
+  box.querySelector('#tsp').onclick=()=>set(()=>{ui.tsize=Math.min(TSCALE.length-1,ui.tsize+1)},'#tsp');
+  box.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{const v=b.dataset.lf;set(()=>{ui.font=v},`[data-lf="${v}"]`)});
+  box.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{const v=b.dataset.lt;set(()=>{ui.theme=v},`[data-lt="${v}"]`)});
+}
+function openLook(){lookOpen=true;lookHTML();const box=document.getElementById('look');box.classList.remove('hide');document.getElementById('aa').setAttribute('aria-expanded','true');const f=box.querySelector('[aria-checked=true]')||box.querySelector('button');if(f)f.focus()}
+function closeLook(refocus){if(!lookOpen)return;lookOpen=false;document.getElementById('look').classList.add('hide');const aa=document.getElementById('aa');aa.setAttribute('aria-expanded','false');if(refocus)aa.focus()}
+document.getElementById('aa').onclick=e=>{e.stopPropagation();lookOpen?closeLook(false):openLook()};
+document.getElementById('look').addEventListener('click',e=>e.stopPropagation());// buttons inside re-render, so stop clicks here
+document.addEventListener('click',e=>{if(lookOpen&&!e.target.closest('#aa'))closeLook(false)});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(lookOpen){closeLook(true);return}if(typeof closeSheet==='function')closeSheet(true)});
+applyLook();
 window.addEventListener('pagehide',()=>{if(S&&S.timer&&S.timer.run){tFold();saveDraft()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&S.timer&&S.timer.run){tFold();saveDraft();saveRow()}});
 render();
